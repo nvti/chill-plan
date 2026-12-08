@@ -1,0 +1,83 @@
+/**
+ * CLI for Claude (or a human) to read and edit the plan directly in the DB.
+ * Every command prints JSON. Writes go through src/lib/plan.ts so the same
+ * validation applies as for the Telegram bot.
+ *
+ *   npm run plan -- <command> [args]
+ *
+ * Run `npm run plan -- help` for the list. JSON arguments can be passed inline
+ * or as @path/to/file.json.
+ */
+import "dotenv/config";
+import { readFileSync } from "node:fs";
+import * as plan from "../src/lib/plan";
+import { timeZone } from "../src/lib/config";
+import { toLocalDate } from "../src/scoring/dates";
+
+const COMMANDS: Record<string, { usage: string; run: (args: string[]) => Promise<unknown> }> = {
+  people: { usage: "people", run: () => plan.listPeople() },
+  "person:add": { usage: "person:add <name> [telegramUserId]", run: ([name, tg]) => plan.addPerson(req(name, "name"), tg) },
+  "person:link": { usage: "person:link <personId> <telegramUserId>", run: ([id, tg]) => plan.linkTelegram(int(id), req(tg, "telegramUserId")) },
+
+  plan: { usage: "plan <year> [quarter]", run: ([y, q]) => plan.getPlan({ year: int(y), quarter: q ? int(q) : undefined }) },
+  "goal:upsert": {
+    usage: `goal:upsert '<json>'   e.g. {"year":2027,"type":"habit","title":"Chạy bộ","ownerId":1,"minPerWeek":2,"targetPerWeek":4,"minText":"2×20'","targetText":"4 lần","keywords":["chạy"]}  (add "id" to update; "shared":true for a shared goal; "sponsorId" for a gifted goal)`,
+    run: ([j]) => plan.upsertGoal(json(j)),
+  },
+  "schedule:set": {
+    usage: `schedule:set <goalId> '<json array>'   e.g. [{"weekday":2,"at":"06:30","place":"công viên"},{"weekday":7,"at":"08:00"}]  (replaces all slots; weekday 1=Mon…7=Sun)`,
+    run: ([g, j]) => plan.setSchedule(int(g), json(j)),
+  },
+  "milestone:upsert": {
+    usage: `milestone:upsert '<json>'   e.g. {"goalId":5,"title":"Chọn khóa học","dueMonth":"2027-02-01"}  (add "id" to update, "done":true to tick)`,
+    run: ([j]) => plan.upsertMilestone(json(j)),
+  },
+
+  progress: { usage: "progress [from YYYY-MM-DD] [to YYYY-MM-DD]   (defaults to this week)", run: ([f, t]) => plan.getProgress({ from: f ?? today(), to: t ?? f ?? today() }) },
+  checkins: { usage: "checkins [from] [to]   (defaults to today)", run: ([f, t]) => plan.listCheckIns({ from: f ?? today(), to: t ?? f ?? today() }) },
+  "checkin:add": {
+    usage: `checkin:add '<json>'   e.g. {"goalId":1,"personId":1,"level":"target","note":"quên check-in","doneAt":"2027-01-05T06:30:00+01:00"}`,
+    run: ([j]) => {
+      const x = json<{ goalId: number; personId: number; level: "min" | "target"; note?: string; doneAt?: string }>(j);
+      return plan.recordCheckIn({ ...x, doneAt: x.doneAt ? new Date(x.doneAt) : undefined });
+    },
+  },
+  "checkin:delete": { usage: "checkin:delete <checkInId>", run: ([id]) => plan.deleteCheckIn(int(id)) },
+  exemption: { usage: "exemption <personId> [date in week] [reason]", run: ([p, d, r]) => plan.useExemption(int(p), d ?? today(), r) },
+
+  fund: { usage: "fund", run: () => plan.getFund() },
+  "fund:unlock": { usage: "fund:unlock [date in week]   (records money moved into the fund for that week; idempotent)", run: ([d]) => plan.recordWeekUnlock(d ?? today()) },
+  "fund:spend": { usage: "fund:spend <euros> <note> [wishId]", run: ([e, n, w]) => plan.recordSpend({ amountCents: Math.round(Number(e) * 100), note: req(n, "note"), wishId: w ? int(w) : undefined }) },
+  "wish:upsert": { usage: `wish:upsert '<json>'   e.g. {"title":"Đèn phòng khách","priceCents":8000}  (add "id" to update, "status":"agreed")`, run: ([j]) => plan.upsertWish(json(j)) },
+};
+
+function today() {
+  return toLocalDate(new Date(), timeZone());
+}
+function req(v: string | undefined, name: string): string {
+  if (!v) throw new Error(`Missing ${name}.`);
+  return v;
+}
+function int(v: string | undefined): number {
+  const n = Number(v);
+  if (!Number.isInteger(n)) throw new Error(`Expected an integer, got ${v}.`);
+  return n;
+}
+function json<T = any>(v: string | undefined): T {
+  const text = req(v, "JSON argument");
+  return JSON.parse(text.startsWith("@") ? readFileSync(text.slice(1), "utf8") : text);
+}
+
+const [cmd, ...args] = process.argv.slice(2);
+if (!cmd || cmd === "help" || !COMMANDS[cmd]) {
+  console.log("Usage: npm run plan -- <command> [args]\n");
+  for (const c of Object.values(COMMANDS)) console.log(`  ${c.usage}`);
+  process.exit(cmd && cmd !== "help" ? 1 : 0);
+}
+try {
+  const result = await COMMANDS[cmd].run(args);
+  console.log(JSON.stringify(result, null, 2));
+} catch (e) {
+  console.error(e instanceof Error ? e.message : e);
+  process.exit(1);
+}

@@ -11,10 +11,9 @@ export default defineTool({
   inputSchema: z.object({
     week: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("Any local date in the week"),
     reason: z.string().optional(),
-    personId: z.number().int().optional().describe("Only over MCP; on Telegram it is the sender"),
   }),
-  async execute({ week, reason, personId }, ctx) {
-    const pid = await resolvePersonId(ctx.session.auth.current, personId);
+  async execute({ week, reason }, ctx) {
+    const pid = await resolvePersonId(ctx.session.auth.current);
     return useExemption(pid, week ?? toLocalDate(new Date(), timeZone()), reason);
   },
 });

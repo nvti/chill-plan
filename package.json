@@ -18,7 +18,8 @@
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
     "db:seed": "tsx scripts/seed.ts",
-    "telegram:webhook": "tsx scripts/set-telegram-webhook.ts"
+    "telegram:webhook": "tsx scripts/set-telegram-webhook.ts",
+    "plan": "tsx scripts/plan.ts"
   },
   "engines": {
     "node": "24.x"

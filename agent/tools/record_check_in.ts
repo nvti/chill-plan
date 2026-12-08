@@ -17,10 +17,9 @@ Pass photoPath = the path from the message's "Attached file" label when there is
     note: z.string().max(2000).optional().describe("The caption, as written"),
     photoPath: z.string().optional(),
     doneAt: z.string().datetime({ offset: true }).optional().describe("When it was done, if not now (e.g. 'yesterday')"),
-    personId: z.number().int().optional().describe("Only over MCP; on Telegram it is the sender"),
   }),
   async execute(input, ctx) {
-    const personId = await resolvePersonId(ctx.session.auth.current, input.personId);
+    const personId = await resolvePersonId(ctx.session.auth.current);
     const mine = await activeGoalsFor(personId);
     if (!mine.some((g) => g.id === input.goalId)) {
       throw new Error(`Goal ${input.goalId} is not an active goal of this person. Active: ${mine.map((g) => `${g.id} ${g.title}`).join("; ")}`);

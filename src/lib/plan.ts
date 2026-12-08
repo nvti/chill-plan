@@ -8,7 +8,7 @@ import { fundRulesFromEnv, timeZone } from "./config";
 const { people, goals, schedules, milestones, checkIns, exemptions, fundLedger, wishes } = schema;
 
 /**
- * Data access shared by the agent tools (Telegram + MCP), schedules and the
+ * Data access shared by the Telegram agent tools, the plan CLI (scripts/plan.ts), schedules and the
  * web UI. Keep business rules here or in src/scoring, not in the tools.
  */
 
@@ -316,3 +316,68 @@ export async function peopleWithoutCheckInToday(now: Date) {
 }
 
 export type ProgressWeek = WeekScore & { unlockCents: number };
+
+export async function linkTelegram(personId: number, telegramUserId: string) {
+  const [row] = await db().update(people).set({ telegramUserId }).where(eq(people.id, personId)).returning();
+  if (!row) throw new Error(`Person ${personId} not found.`);
+  return row;
+}
+
+export async function addPerson(name: string, telegramUserId?: string) {
+  const [row] = await db().insert(people).values({ name, telegramUserId: telegramUserId ?? null }).returning();
+  return row;
+}
+
+export type MilestoneInput = { id?: number; goalId: number; title: string; dueMonth?: string | null; done?: boolean; sortOrder?: number };
+
+export async function upsertMilestone(input: MilestoneInput) {
+  const values = {
+    goalId: input.goalId,
+    title: input.title,
+    dueMonth: input.dueMonth ?? null,
+    sortOrder: input.sortOrder ?? 0,
+    ...(input.done === undefined ? {} : { doneAt: input.done ? new Date() : null }),
+  };
+  if (input.id) {
+    const [row] = await db().update(milestones).set(values).where(eq(milestones.id, input.id)).returning();
+    if (!row) throw new Error(`Milestone ${input.id} not found.`);
+    return row;
+  }
+  const [row] = await db().insert(milestones).values(values).returning();
+  return row;
+}
+
+export async function deleteCheckIn(id: number) {
+  const [row] = await db().delete(checkIns).where(eq(checkIns.id, id)).returning();
+  if (!row) throw new Error(`Check-in ${id} not found.`);
+  return row;
+}
+
+export async function listCheckIns(opts: { from: LocalDate; to: LocalDate }) {
+  return db()
+    .select()
+    .from(checkIns)
+    .where(and(gte(checkIns.doneAt, new Date(`${opts.from}T00:00:00Z`)), lt(checkIns.doneAt, new Date(`${addDays(opts.to, 1)}T00:00:00Z`))))
+    .orderBy(asc(checkIns.doneAt));
+}
+
+export async function upsertWish(input: { id?: number; title: string; priceCents: number; status?: "idea" | "agreed" | "bought" | "dropped"; note?: string | null }) {
+  if (input.id) {
+    const { id, ...values } = input;
+    const [row] = await db().update(wishes).set(values).where(eq(wishes.id, id)).returning();
+    if (!row) throw new Error(`Wish ${id} not found.`);
+    return row;
+  }
+  const [row] = await db().insert(wishes).values(input).returning();
+  return row;
+}
+
+/** Money taken out of the fund for a reward both partners agreed on. */
+export async function recordSpend(input: { amountCents: number; note: string; wishId?: number }) {
+  const [entry] = await db()
+    .insert(fundLedger)
+    .values({ kind: "spend", amountCents: -Math.abs(input.amountCents), note: input.note, wishId: input.wishId ?? null })
+    .returning();
+  if (input.wishId) await db().update(wishes).set({ status: "bought" }).where(eq(wishes.id, input.wishId));
+  return entry;
+}

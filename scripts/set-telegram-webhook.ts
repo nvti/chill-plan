@@ -1,6 +1,6 @@
 /**
  * Registers the Telegram webhook (portable credentials). Usage:
- *   APP_URL=https://chill-plan.vercel.app npm run telegram:webhook
+ *   APP_URL=https://chill-plan.vercel.app pnpm telegram:webhook
  */
 import "dotenv/config";
 

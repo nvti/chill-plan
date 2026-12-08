@@ -9,7 +9,7 @@ Một Vercel project, một repo:
 ```
 Telegram ──webhook──► /eve/v1/telegram ─┐
 eve schedules (cron) ───────────────────┴─► eve agent (agent/) ──► src/lib (Drizzle) ──► Neon Postgres
-Claude (lập kế hoạch) ──► npm run plan -- … (scripts/plan.ts) ──► src/lib ──┘   Vercel Blob (ảnh, private)
+Claude (lập kế hoạch) ──► pnpm plan … (scripts/plan.ts) ──► src/lib ──┘   Vercel Blob (ảnh, private)
 Next.js (app/) — web xem lịch/mục tiêu (tháng 1–2)
 ```
 
@@ -32,7 +32,7 @@ Next.js (app/) — web xem lịch/mục tiêu (tháng 1–2)
 | `record_fund_transfer` | Ghi đã chuyển tiền tuần vào quỹ (có nút xác nhận) |
 | `ask_question`, `no_reply` | Nút bấm xác nhận; im lặng khi là chuyện trò |
 
-## CLI cho Claude (`npm run plan -- help`)
+## CLI cho Claude (`pnpm plan help`)
 
 `people`, `person:add`, `person:link`, `plan`, `goal:upsert`, `schedule:set`, `milestone:upsert`, `progress`, `checkins`, `checkin:add`, `checkin:delete`, `exemption`, `fund`, `fund:unlock`, `fund:spend`, `wish:upsert`. Mọi lệnh in JSON.
 
@@ -56,11 +56,11 @@ Next.js (app/) — web xem lịch/mục tiêu (tháng 1–2)
 ## Cài đặt
 
 1. Vercel: tạo project từ repo, thêm Neon (Marketplace) và Blob store (private). Đặt `ANTHROPIC_API_KEY` trong Environment Variables (model gọi thẳng Anthropic, không qua AI Gateway).
-2. `cp .env.example .env.local`, điền biến; `npm run db:migrate`.
-3. `PERSON_1="Tên:tg_id" PERSON_2="Tên:tg_id" npm run db:seed`.
+2. `cp .env.example .env`, điền biến (script đọc `.env` qua `dotenv/config`); `pnpm db:migrate`.
+3. `PERSON_1="Tên:tg_id" PERSON_2="Tên:tg_id" pnpm db:seed`.
 4. BotFather: `/newbot`, tắt privacy mode (`/setprivacy` → Disable) để bot đọc tin trong group; thêm bot vào group; lấy chat id.
-5. Deploy, rồi `APP_URL=https://<domain> npm run telegram:webhook` (hoặc dùng `eve add channel/telegram` với Vercel Connect).
-6. Lập kế hoạch: mở repo trong Claude Code với `DATABASE_URL` trong `.env.local`, Claude dùng `npm run plan -- …`.
+5. Deploy, rồi `APP_URL=https://<domain> pnpm telegram:webhook` (hoặc dùng `eve add channel/telegram` với Vercel Connect).
+6. Lập kế hoạch: mở repo trong Claude Code với `DATABASE_URL` trong `.env`, Claude dùng `pnpm plan …`.
 
 ## Việc tiếp theo
 

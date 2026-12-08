@@ -3,9 +3,9 @@
  * Every command prints JSON. Writes go through src/lib/plan.ts so the same
  * validation applies as for the Telegram bot.
  *
- *   npm run plan -- <command> [args]
+ *   pnpm plan <command> [args]
  *
- * Run `npm run plan -- help` for the list. JSON arguments can be passed inline
+ * Run `pnpm plan help` for the list. JSON arguments can be passed inline
  * or as @path/to/file.json.
  */
 import "dotenv/config";
@@ -70,7 +70,7 @@ function json<T = any>(v: string | undefined): T {
 
 const [cmd, ...args] = process.argv.slice(2);
 if (!cmd || cmd === "help" || !COMMANDS[cmd]) {
-  console.log("Usage: npm run plan -- <command> [args]\n");
+  console.log("Usage: pnpm plan <command> [args]\n");
   for (const c of Object.values(COMMANDS)) console.log(`  ${c.usage}`);
   process.exit(cmd && cmd !== "help" ? 1 : 0);
 }

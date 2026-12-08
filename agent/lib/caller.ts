@@ -13,6 +13,6 @@ export async function resolvePersonId(auth: AuthLike): Promise<number> {
   const tg = telegramUserId(auth);
   if (!tg) throw new Error("This action only works from Telegram, for the person who sent the message.");
   const p = await personByTelegramId(tg);
-  if (!p) throw new Error(`Telegram user ${tg} is not linked to a person. Run: npm run plan -- person:link <personId> ${tg}`);
+  if (!p) throw new Error(`Telegram user ${tg} is not linked to a person. Run: pnpm plan person:link <personId> ${tg}`);
   return p.id;
 }

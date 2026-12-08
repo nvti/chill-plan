@@ -81,7 +81,7 @@ Telegram bot ───API──┘                 └── Storage (ảnh chec
 ```
 
 ### 1. Chat với Claude — lập kế hoạch năm/quý, điều chỉnh lớn
-~~MCP server~~ → thay bằng CLI `npm run plan` (Claude truy cập thẳng DB). Các thao tác tối thiểu:
+~~MCP server~~ → thay bằng CLI `pnpm plan` (Claude truy cập thẳng DB). Các thao tác tối thiểu:
 `get_plan`, `get_progress`, `upsert_goal`, `set_schedule`, `get_fund`
 
 ### 2. Web — xem tổng thể
@@ -117,7 +117,7 @@ Nguyên tắc: không để việc xây hệ thống chặn việc bắt đầu 
 
 ## Đã chốt
 - Stack: Vercel eve (agent), Next.js, Neon Postgres + Drizzle, deploy trên Vercel.
-- Không làm MCP server: khi lập kế hoạch, Claude truy cập thẳng DB qua script (`npm run plan`). (08/12/2026)
+- Không làm MCP server: khi lập kế hoạch, Claude truy cập thẳng DB qua script (`pnpm plan`). (08/12/2026)
 
 ## Còn mở
 - Ngân sách quỹ thưởng/tháng và tỷ lệ quy đổi cuối cùng (tạm 100€ / 48 điểm, cấu hình bằng env)

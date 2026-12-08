@@ -1,6 +1,6 @@
 /**
  * Creates the two people. Usage:
- *   PERSON_1="Tên 1:123456789" PERSON_2="Tên 2:987654321" npm run db:seed
+ *   PERSON_1="Tên 1:123456789" PERSON_2="Tên 2:987654321" pnpm db:seed
  * (name:telegram_user_id; the id is optional and can be added later).
  */
 import "dotenv/config";

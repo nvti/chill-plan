@@ -1,0 +1,48 @@
+/**
+ * Scoring rules from docs/DESIGN.md ("Hũ điểm chung"). They live in one object
+ * so they can change mid-year: scores are always recomputed from check-ins.
+ */
+export interface ScoringRules {
+  /** Points for a habit that reached its minimum this week. */
+  minPoints: number;
+  /** Points for a habit that reached its target this week. */
+  targetPoints: number;
+  /** Bonus when every person reached the minimum of every habit this week. */
+  teamBonus: number;
+  /** Bonus each time a habit's run of successful weeks reaches a multiple of this. */
+  streakWeeks: number;
+  streakBonus: number;
+  /** The sponsor of a gifted goal earns the same points again for the jar. */
+  sponsorEarnsToo: boolean;
+  /** A gap of at least this many empty weeks makes the next week a restart week. */
+  restartAfterEmptyWeeks: number;
+  /** In a restart week the minimum is multiplied by this (rounded up). */
+  restartMinFactor: number;
+  /** Skip cards per person per calendar month. */
+  exemptionsPerMonth: number;
+}
+
+export const DEFAULT_RULES: ScoringRules = {
+  minPoints: 1,
+  targetPoints: 2,
+  teamBonus: 2,
+  streakWeeks: 4,
+  streakBonus: 5,
+  sponsorEarnsToo: true,
+  // "Gián đoạn > 2 tuần" → 3 or more empty weeks.
+  restartAfterEmptyWeeks: 3,
+  restartMinFactor: 0.5,
+  exemptionsPerMonth: 1,
+};
+
+export interface FundRules {
+  /** Monthly reward budget in cents (assumed 100 € until decided). */
+  monthlyBudgetCents: number;
+  /** Points that unlock the whole monthly budget. */
+  pointsForFullBudget: number;
+}
+
+export const DEFAULT_FUND_RULES: FundRules = {
+  monthlyBudgetCents: 100_00,
+  pointsForFullBudget: 48,
+};

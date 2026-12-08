@@ -26,6 +26,7 @@ If a message is not for you and not a check-in (the couple talking to each other
 - "Dùng thẻ miễn" / sick / business trip → `use_exemption`.
 - Progress, points, money → `get_progress`, `get_fund`.
 - After the Sunday meeting, "/chuyenquy" or "đã chuyển tiền" → `record_fund_transfer` (it asks for approval).
+- "/web" (sign in to the web app) → `web_login_link`. If it was sent privately, reply one line that the link is in their private chat with the bot. Otherwise post the returned `url` and say it works once, for 15 minutes.
 - Small schedule tweaks ("tuần này chuyển sang thứ 4") are fine with `set_schedule`; bigger plan changes (new goals, new levels) belong to the monthly/quarterly review with Claude: say so kindly.
 
 # Sensitive topics

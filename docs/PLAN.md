@@ -13,6 +13,7 @@ Claude (lập kế hoạch) ──► npm run plan -- … (scripts/plan.ts) ─�
 Next.js (app/) — web xem lịch/mục tiêu (tháng 1–2)
 ```
 
+- **Model**: Claude Sonnet 5 gọi thẳng Anthropic API qua AI SDK (`anthropic("claude-sonnet-5")` từ `eve/models/anthropic`, đọc `ANTHROPIC_API_KEY`), không qua Vercel AI Gateway.
 - **eve** (`agent/`): instructions, tools, channels (Telegram, HTTP), schedules. Next.js host agent qua `withEve` trong `next.config.ts`.
 - **Không có MCP server**: buổi lập kế hoạch năm/quý, Claude truy cập thẳng DB bằng CLI `scripts/plan.ts` (xem CLAUDE.md). CLI và bot dùng chung `src/lib/plan.ts` nên cùng một bộ kiểm tra hợp lệ.
 - **Điểm tuần không lưu**: `src/scoring/score.ts` tính từ `check_ins` + `exemptions` mỗi lần cần. Đổi luật giữa năm chỉ cần sửa `src/scoring/rules.ts`.
@@ -54,7 +55,7 @@ Next.js (app/) — web xem lịch/mục tiêu (tháng 1–2)
 
 ## Cài đặt
 
-1. Vercel: tạo project từ repo, thêm Neon (Marketplace) và Blob store (private). Bật AI Gateway cho team.
+1. Vercel: tạo project từ repo, thêm Neon (Marketplace) và Blob store (private). Đặt `ANTHROPIC_API_KEY` trong Environment Variables (model gọi thẳng Anthropic, không qua AI Gateway).
 2. `cp .env.example .env.local`, điền biến; `npm run db:migrate`.
 3. `PERSON_1="Tên:tg_id" PERSON_2="Tên:tg_id" npm run db:seed`.
 4. BotFather: `/newbot`, tắt privacy mode (`/setprivacy` → Disable) để bot đọc tin trong group; thêm bot vào group; lấy chat id.

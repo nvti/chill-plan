@@ -172,8 +172,34 @@ export const settings = pgTable("settings", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+/**
+ * Private notes from each partner's one-to-one preparation chat with Đô Đô
+ * before the yearly planning meeting. One row per person, year and topic;
+ * only their author sees them on Telegram (see src/lib/prep.ts).
+ */
+export const prepNotes = pgTable(
+  "prep_notes",
+  {
+    id: serial("id").primaryKey(),
+    personId: integer("person_id")
+      .notNull()
+      .references(() => people.id),
+    /** The plan year being prepared, e.g. 2027. */
+    year: smallint("year").notNull(),
+    /** One of PREP_TOPICS in src/lib/prep.ts. */
+    topic: text("topic").notNull(),
+    /** Đô Đô's summary of the person's answers, in their own words where possible. */
+    content: text("content").notNull(),
+    /** True once the person agrees the topic is settled for the meeting. */
+    done: boolean("done").notNull().default(false),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("prep_notes_person_year_topic_uq").on(t.personId, t.year, t.topic)],
+);
+
 export type Person = typeof people.$inferSelect;
 export type Goal = typeof goals.$inferSelect;
 export type Schedule = typeof schedules.$inferSelect;
 export type CheckIn = typeof checkIns.$inferSelect;
 export type Exemption = typeof exemptions.$inferSelect;
+export type PrepNote = typeof prepNotes.$inferSelect;

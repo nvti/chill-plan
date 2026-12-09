@@ -12,6 +12,7 @@ import "dotenv/config";
 import { readFileSync } from "node:fs";
 import * as plan from "../src/lib/plan";
 import * as settings from "../src/lib/settings";
+import * as prep from "../src/lib/prep";
 import { timeZone } from "../src/lib/config";
 import { toLocalDate } from "../src/scoring/dates";
 
@@ -54,6 +55,21 @@ const COMMANDS: Record<string, { usage: string; run: (args: string[]) => Promise
   },
   "fund:unlock": { usage: "fund:unlock [date in week]   (records money moved into the fund for that week; idempotent)", run: ([d]) => plan.recordWeekUnlock(d ?? today()) },
   "fund:spend": { usage: "fund:spend <euros> <note> [wishId]", run: ([e, n, w]) => plan.recordSpend({ amountCents: Math.round(Number(e) * 100), note: req(n, "note"), wishId: w ? int(w) : undefined }) },
+  prep: {
+    usage: "prep   (planning-meeting preparation: settings, days left, each person's topics done; no content)",
+    run: async () => {
+      const cfg = await prep.getPrepConfig();
+      return { ...cfg, daysLeft: prep.daysUntil(today(), cfg.meetingDate), announced: await prep.wasAnnounced(cfg.year), progress: await prep.prepProgress(cfg.year) };
+    },
+  },
+  "prep:set": {
+    usage: `prep:set '<json>'   e.g. {"year":2027,"meetingDate":"2026-12-24","meetingLabel":"tối 24/12"}  (either field may be omitted)`,
+    run: ([j]) => prep.setPrepConfig(json(j)),
+  },
+  "prep:notes": {
+    usage: "prep:notes [year]   (every partner's private prep notes, for the planning meeting itself; the gift stays a surprise until it is opened)",
+    run: async ([y]) => prep.allPrepNotes(y ? int(y) : (await prep.getPrepConfig()).year),
+  },
   "wish:upsert": { usage: `wish:upsert '<json>'   e.g. {"title":"Đèn phòng khách","priceCents":8000}  (add "id" to update, "status":"agreed")`, run: ([j]) => plan.upsertWish(json(j)) },
 };
 

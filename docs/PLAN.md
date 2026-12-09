@@ -30,17 +30,26 @@ Next.js (app/) — web xem lịch/mục tiêu (tháng 1–2)
 | `set_schedule` | Đổi lịch nhỏ trong tuần |
 | `use_exemption` | Thẻ miễn tháng |
 | `record_fund_transfer` | Ghi đã chuyển tiền tuần vào quỹ (có nút xác nhận) |
+| `get_prep_notes`, `save_prep_note` | Chuẩn bị buổi lập kế hoạch năm, chỉ trong chat riêng, chỉ ghi chú của chính người nhắn |
 | `ask_question`, `no_reply` | Nút bấm xác nhận; im lặng khi là chuyện trò |
 
 ## CLI cho Claude (`pnpm plan help`)
 
-`people`, `person:add`, `person:link`, `plan`, `goal:upsert`, `schedule:set`, `milestone:upsert`, `progress`, `checkins`, `checkin:add`, `checkin:delete`, `exemption`, `fund`, `fund:unlock`, `fund:spend`, `wish:upsert`. Mọi lệnh in JSON.
+`people`, `person:add`, `person:link`, `plan`, `goal:upsert`, `schedule:set`, `milestone:upsert`, `progress`, `checkins`, `checkin:add`, `checkin:delete`, `exemption`, `fund`, `fund:unlock`, `fund:spend`, `wish:upsert`, `prep`, `prep:set`, `prep:notes`. Mọi lệnh in JSON.
 
 ## Luồng Telegram
 
 - Group gồm 2 vợ chồng + bot. Bot đọc mọi tin của 2 người (chỉ 2 user id trong `TELEGRAM_ALLOWED_USER_IDS`, chỉ group `TELEGRAM_GROUP_CHAT_ID`), im lặng (`no_reply`) với chuyện trò.
 - Check-in: gửi ảnh (tùy chọn) + caption → Claude đoán mục tiêu → nút xác nhận (mục tiêu + mức) → ghi, trả lời "3/4 tuần này".
 - Nhắc trước giờ hẹn (cron 15'), nhắc tối 20:30 một lần nếu chưa check-in, tổng kết Chủ nhật 19:00. Ba việc này gửi thẳng Bot API, không tốn lượt model.
+
+## Chuẩn bị buổi lập kế hoạch năm (chat riêng)
+
+- Trước buổi họp (mặc định tối 24/12/2026 cho năm 2027, đổi bằng `pnpm plan prep:set`), mỗi người trò chuyện riêng với Đô Đô qua link `t.me/<bot>?start=chuanbi`.
+- Skill `agent/skills/planning-prep` dẫn dắt từng câu một như một người tư vấn: nhìn lại năm qua → năng lượng & thời gian → 2 mục tiêu riêng → 1 mục tiêu tặng người kia (bí mật) → ý tưởng 2 mục tiêu chung → phần thưởng & wishlist.
+- Ghi chú lưu trong bảng `prep_notes` (mỗi người × năm × chủ đề). Trên Telegram mỗi người chỉ thấy ghi chú của mình; tại buổi họp Claude đọc tất cả bằng `pnpm plan prep:notes`.
+- Schedule `planning-prep` (mỗi giờ, chỉ hành động vào giờ cố định): thông báo vào group một lần; tối 19:00 các ngày còn 12/9/6/3/1 ngày, Đô Đô nhắn riêng người còn dở và chưa trò chuyện trong 20 giờ qua (một lượt model, tiếp đúng chỗ đang dở); 20:00 khi còn 7 và 2 ngày, báo tiến độ vào group (chỉ số phần, không nội dung); 17:00 ngày họp gửi chương trình buổi tối.
+- Bot chỉ nhắn riêng được cho người đã mở chat với bot.
 
 ## Luật điểm đã cài (xem test `src/scoring/score.test.ts`)
 
@@ -64,7 +73,7 @@ Next.js (app/) — web xem lịch/mục tiêu (tháng 1–2)
 
 ## Việc tiếp theo
 
-1. Buổi lập kế hoạch năm với Claude (nhập mục tiêu + lịch bằng CLI).
+1. Buổi lập kế hoạch năm với Claude tối 24/12: đọc `pnpm plan prep:notes`, nhập mục tiêu + lịch bằng CLI.
 2. Đăng nhập web (ảnh riêng tư), trước khi làm trang web.
 3. Tháng 1–2: web lịch tuần + mục tiêu (Next.js, đọc `src/lib/plan.ts`).
 4. Sau đó: quỹ thưởng/wishlist trên web, trang kỷ niệm ảnh, báo cáo quý.

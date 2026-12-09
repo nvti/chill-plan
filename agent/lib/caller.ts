@@ -16,3 +16,8 @@ export async function resolvePersonId(auth: AuthLike): Promise<number> {
   if (!p) throw new Error(`Telegram user ${tg} is not linked to a person. Run: pnpm plan person:link <personId> ${tg}`);
   return p.id;
 }
+
+/** True when the current message came from a one-to-one chat with the bot (or a nudge started there). */
+export function isPrivateChat(auth: AuthLike): boolean {
+  return auth?.attributes?.chat_type === "private";
+}

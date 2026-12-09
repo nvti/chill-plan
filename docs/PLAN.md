@@ -41,7 +41,7 @@ Next.js (app/) — web xem lịch/mục tiêu (tháng 1–2)
 
 - Group gồm 2 vợ chồng + bot. Bot đọc mọi tin của 2 người (chỉ 2 user id trong `TELEGRAM_ALLOWED_USER_IDS`, chỉ group `TELEGRAM_GROUP_CHAT_ID`), im lặng (`no_reply`) với chuyện trò.
 - Check-in: gửi ảnh (tùy chọn) + caption → Claude đoán mục tiêu → nút xác nhận (mục tiêu + mức) → ghi, trả lời "3/4 tuần này".
-- Nhắc trước giờ hẹn (cron 15'), nhắc tối 20:30 một lần nếu chưa check-in, tổng kết Chủ nhật 19:00. Ba việc này gửi thẳng Bot API, không tốn lượt model.
+- Nhắc trước giờ hẹn (cron 15'), nhắc tối 20:30 một lần nếu chưa check-in, tổng kết Chủ nhật 19:00. Đô Đô tự viết từng tin (một lượt model trong chat đó, xem `agent/lib/proactive.ts`): lịch chỉ đưa dữ kiện, Đô Đô viết lời mới mỗi lần, giữ đúng số liệu. Nếu không khởi động được lượt model thì gửi câu mẫu cố định thay thế.
 
 ## Chuẩn bị buổi lập kế hoạch năm (chat riêng)
 
@@ -50,7 +50,7 @@ Next.js (app/) — web xem lịch/mục tiêu (tháng 1–2)
 - Ghi chú lưu trong bảng `prep_notes` (mỗi người × năm × chủ đề). Trên Telegram mỗi người chỉ thấy ghi chú của mình; tại buổi họp Claude đọc tất cả bằng `pnpm plan prep:notes`.
 - Schedule `planning-prep` (mỗi giờ, chỉ hành động vào giờ cố định): thông báo vào group một lần; tối 19:00 các ngày còn 12/9/6/3/1 ngày, Đô Đô nhắn riêng người còn dở và chưa trò chuyện trong 20 giờ qua (một lượt model, tiếp đúng chỗ đang dở); 20:00 khi còn 7 và 2 ngày, báo tiến độ vào group (chỉ số phần, không nội dung); 17:00 ngày họp gửi chương trình buổi tối.
 - Bot chỉ nhắn riêng được cho người đã mở chat với bot.
-- Mọi tin nhắn cố định (nhắc lịch, nhắc tối, tổng kết tuần, chuẩn bị) viết theo giọng Đô Đô và gọi theo `people.nickname` ("Bố", "Mẹ"; đặt bằng `pnpm plan person:nickname`).
+- Mọi tin theo lịch (nhắc lịch, nhắc tối, tổng kết tuần, chuẩn bị) do Đô Đô tự viết mỗi lần và gọi theo `people.nickname` ("Bố", "Mẹ"; đặt bằng `pnpm plan person:nickname`).
 
 ## Luật điểm đã cài (xem test `src/scoring/score.test.ts`)
 

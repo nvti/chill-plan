@@ -224,3 +224,12 @@ export function formatMeetingDay(cfg: PrepConfig, progress: PrepProgress[]): str
     ready ? "Hai người chuẩn bị xong hết rồi, giỏi quá! Mở Claude cùng ghi chú chuẩn bị là bắt đầu được 🐾" : "Phần nào chưa kịp chuẩn bị thì nghĩ cùng nhau tối nay cũng được, không sao đâu 🐾",
   ].join("\n");
 }
+
+/** Deletes one person's prep notes for a year, e.g. after a trial run. Returns how many were removed. */
+export async function clearPrepNotes(personId: number, year: number): Promise<{ deleted: number }> {
+  const rows = await db()
+    .delete(schema.prepNotes)
+    .where(and(eq(schema.prepNotes.personId, personId), eq(schema.prepNotes.year, year)))
+    .returning({ id: schema.prepNotes.id });
+  return { deleted: rows.length };
+}

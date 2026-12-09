@@ -67,6 +67,10 @@ const COMMANDS: Record<string, { usage: string; run: (args: string[]) => Promise
     usage: `prep:set '<json>'   e.g. {"year":2027,"meetingDate":"2026-12-24","meetingLabel":"tối 24/12"}  (either field may be omitted)`,
     run: ([j]) => prep.setPrepConfig(json(j)),
   },
+  "prep:clear": {
+    usage: "prep:clear <personId> [year]   (deletes that person's prep notes, e.g. after trying it out)",
+    run: async ([id, y]) => prep.clearPrepNotes(int(id), y ? int(y) : (await prep.getPrepConfig()).year),
+  },
   "prep:notes": {
     usage: "prep:notes [year]   (every partner's private prep notes, for the planning meeting itself; the gift stays a surprise until it is opened)",
     run: async ([y]) => prep.allPrepNotes(y ? int(y) : (await prep.getPrepConfig()).year),

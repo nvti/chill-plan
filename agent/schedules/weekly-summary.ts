@@ -1,6 +1,6 @@
 import { defineSchedule } from "eve/schedules";
 import { getFund, getProgress } from "../../src/lib/plan";
-import { groupChatId, timeZone } from "../../src/lib/config";
+import { trialUserId, groupChatId, timeZone } from "../../src/lib/config";
 import { formatWeeklySummary } from "../../src/lib/summary";
 import { toLocalDate } from "../../src/scoring/dates";
 import { postAsDoDo } from "../lib/proactive";
@@ -11,7 +11,8 @@ export default defineSchedule({
   timezone: process.env.APP_TIMEZONE || "Europe/Berlin",
   async run({ to, waitUntil, appAuth }) {
     const chatId = groupChatId();
-    if (!chatId) return;
+    // Trial mode posts nothing in the group.
+    if (!chatId || trialUserId()) return;
     waitUntil(
       (async () => {
         const today = toLocalDate(new Date(), timeZone());

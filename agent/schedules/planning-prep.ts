@@ -1,6 +1,6 @@
 import { defineSchedule } from "eve/schedules";
 import { postAsDoDo } from "../lib/proactive";
-import { groupChatId, timeZone } from "../../src/lib/config";
+import { groupChatId, timeZone, trialUserId } from "../../src/lib/config";
 import {
   daysUntil,
   formatAnnouncement,
@@ -33,7 +33,10 @@ export default defineSchedule({
   cron: "0 * * * *",
   timezone: process.env.APP_TIMEZONE || "Europe/Berlin",
   async run({ to, waitUntil, appAuth }) {
-    const chatId = groupChatId();
+    // Trial mode: nothing in the group (the announcement waits until the trial ends);
+    // private nudges only to the trial user.
+    const trial = trialUserId();
+    const chatId = trial ? undefined : groupChatId();
     waitUntil(
       (async () => {
         const now = new Date();
@@ -99,7 +102,7 @@ export default defineSchedule({
         if (actions.includes("dm_nudge")) {
           for (const p of progress) {
             const tg = p.telegramUserId;
-            if (!tg || !needsNudge(p, now) || !(await canMessage(tg))) continue;
+            if (!tg || (trial && tg !== trial) || !needsNudge(p, now) || !(await canMessage(tg))) continue;
             const status = p.done.length === 0 && p.started.length === 0 ? "has not started preparing yet" : "is partway through preparing";
             await postAsDoDo({
               to,

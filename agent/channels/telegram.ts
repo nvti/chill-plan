@@ -1,5 +1,5 @@
 import { defaultTelegramAuth, telegramChannel } from "eve/channels/telegram";
-import { allowedTelegramUserIds, groupChatId } from "../../src/lib/config";
+import { allowedTelegramUserIds, groupChatId, trialUserId } from "../../src/lib/config";
 
 /**
  * Telegram: the couple's group chat (both partners + bot) and private chats
@@ -16,6 +16,9 @@ export default telegramChannel({
     const from = message.from;
     if (!from || from.isBot) return null;
     if (!allowedTelegramUserIds().has(String(from.id))) return null;
+    // Trial mode: only the trial user's private chat reaches the agent.
+    const trial = trialUserId();
+    if (trial && (String(from.id) !== trial || message.chat.type !== "private")) return null;
     const isGroup = message.chat.type === "group" || message.chat.type === "supergroup";
     if (isGroup && String(message.chat.id) !== groupChatId()) return null;
     if (!message.text.trim() && !message.caption.trim() && message.attachments.length === 0) return null;

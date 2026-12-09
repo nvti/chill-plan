@@ -17,3 +17,12 @@ export function allowedTelegramUserIds(): Set<string> {
       .filter(Boolean),
   );
 }
+
+/**
+ * Trial mode: when set to one partner's Telegram user id, Đô Đô talks only to
+ * that person, only in their private chat and only about preparing the plan.
+ * Nothing is posted in the group. Unset it to go live for both.
+ */
+export function trialUserId(): string | undefined {
+  return process.env.TELEGRAM_TRIAL_USER_ID?.trim() || undefined;
+}

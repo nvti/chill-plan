@@ -1,6 +1,6 @@
 import { defineSchedule } from "eve/schedules";
 import { callName, dueReminders, listPeople } from "../../src/lib/plan";
-import { groupChatId } from "../../src/lib/config";
+import { trialUserId, groupChatId } from "../../src/lib/config";
 import { postAsDoDo } from "../lib/proactive";
 
 const WINDOW_MIN = 15; // Hobby plan: at most once every 15 minutes.
@@ -10,7 +10,8 @@ export default defineSchedule({
   cron: "*/15 * * * *",
   async run({ to, waitUntil, appAuth }) {
     const chatId = groupChatId();
-    if (!chatId) return;
+    // Trial mode posts nothing in the group.
+    if (!chatId || trialUserId()) return;
     waitUntil(
       (async () => {
         // Anchor on the 15-minute boundary so scheduler jitter can't skip or repeat a slot.

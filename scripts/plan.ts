@@ -19,6 +19,7 @@ import { toLocalDate } from "../src/scoring/dates";
 const COMMANDS: Record<string, { usage: string; run: (args: string[]) => Promise<unknown> }> = {
   people: { usage: "people", run: () => plan.listPeople() },
   "person:add": { usage: "person:add <name> [telegramUserId]", run: ([name, tg]) => plan.addPerson(req(name, "name"), tg) },
+  "person:nickname": { usage: "person:nickname <personId> <nickname>   (what Đô Đô calls them on Telegram, e.g. Bố / Mẹ)", run: ([id, n]) => plan.setNickname(int(id), req(n, "nickname")) },
   "person:link": { usage: "person:link <personId> <telegramUserId>", run: ([id, tg]) => plan.linkTelegram(int(id), req(tg, "telegramUserId")) },
 
   plan: { usage: "plan <year> [quarter]", run: ([y, q]) => plan.getPlan({ year: int(y), quarter: q ? int(q) : undefined }) },

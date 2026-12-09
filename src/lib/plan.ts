@@ -17,6 +17,17 @@ export async function listPeople() {
   return db().select().from(people).orderBy(asc(people.id));
 }
 
+/** What Đô Đô calls a person in Telegram messages ("Bố", "Mẹ"), falling back to their name. */
+export function callName(p: { name: string; nickname?: string | null }): string {
+  return p.nickname?.trim() || p.name;
+}
+
+export async function setNickname(personId: number, nickname: string | null) {
+  const [row] = await db().update(people).set({ nickname: nickname?.trim() || null }).where(eq(people.id, personId)).returning();
+  if (!row) throw new Error(`Person ${personId} not found.`);
+  return row;
+}
+
 export async function personByTelegramId(telegramUserId: string) {
   const [p] = await db().select().from(people).where(eq(people.telegramUserId, telegramUserId));
   return p;
@@ -202,10 +213,11 @@ export async function getProgress(opts: { from: LocalDate; to: LocalDate }) {
   const unlocks = unlocksByWeek(weeks, fund);
   const goalTitle = new Map(goalRows.map((g) => [g.id, g.title]));
   const personName = new Map(ppl.map((p) => [p.id, p.name]));
+  const personCall = new Map(ppl.map((p) => [p.id, callName(p)]));
   return weeks.map((w, i) => ({
     ...w,
     unlockCents: unlocks[i].cents,
-    habits: w.habits.map((h) => ({ ...h, goal: goalTitle.get(h.goalId), person: personName.get(h.personId) })),
+    habits: w.habits.map((h) => ({ ...h, goal: goalTitle.get(h.goalId), person: personName.get(h.personId), callName: personCall.get(h.personId) })),
   }));
 }
 

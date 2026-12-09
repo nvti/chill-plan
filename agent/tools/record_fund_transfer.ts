@@ -11,7 +11,7 @@ export default defineTool({
   inputSchema: z.object({
     week: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("Any local date in the week"),
   }),
-  approval: { request: always(), prompt: () => "Ghi nhận đã chuyển tiền tuần này vào Quỹ thưởng?" },
+  approval: { request: always(), prompt: () => "Bố mẹ chuyển tiền tuần này vào Quỹ thưởng rồi hả? Con ghi lại nha? 🐾" },
   async execute({ week }) {
     const day = week ?? toLocalDate(new Date(), timeZone());
     const { entry, duplicate } = await recordWeekUnlock(day);

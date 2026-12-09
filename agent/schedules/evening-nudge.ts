@@ -1,5 +1,5 @@
 import { defineSchedule } from "eve/schedules";
-import { peopleWithoutCheckInToday } from "../../src/lib/plan";
+import { callName, peopleWithoutCheckInToday } from "../../src/lib/plan";
 import { groupChatId } from "../../src/lib/config";
 import { sendTelegramMessage } from "../../src/lib/telegram";
 
@@ -14,10 +14,10 @@ export default defineSchedule({
       (async () => {
         const missing = await peopleWithoutCheckInToday(new Date());
         if (missing.length === 0) return;
-        const lines = missing.map((m) => `• ${m.person.name}: ${m.missing.join(", ")}`);
+        const lines = missing.map((m) => `• ${callName(m.person)}: ${m.missing.join(", ")}`);
         await sendTelegramMessage(
           chatId,
-          `🌙 Hôm nay còn chưa check-in:\n${lines.join("\n")}\nNếu đã làm thì gửi caption là được. Nếu chưa, mức tối thiểu vẫn kịp đó 💪`,
+          `🌙 Meo~ Tối rồi, con điểm danh nhẹ xíu nè:\n${lines.join("\n")}\nLàm rồi thì nhắn con một dòng là được. Chưa làm thì mức tối thiểu vẫn còn kịp đó, con tin bố mẹ 💪🐾`,
         );
       })(),
     );

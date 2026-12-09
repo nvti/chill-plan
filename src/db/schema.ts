@@ -32,6 +32,8 @@ export const wishStatus = pgEnum("wish_status", ["idea", "agreed", "bought", "dr
 export const people = pgTable("people", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
+  /** What Đô Đô calls this person on Telegram, e.g. "Bố" or "Mẹ". Falls back to `name`. */
+  nickname: text("nickname"),
   /** Telegram numeric user id, as a string (eve passes it as a string). */
   telegramUserId: text("telegram_user_id").unique(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

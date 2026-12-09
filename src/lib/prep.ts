@@ -1,6 +1,7 @@
 import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "../db";
+import { callName } from "./plan";
 import { addDays, type LocalDate } from "../scoring/dates";
 
 /**
@@ -102,7 +103,7 @@ export async function allPrepNotes(year: number) {
     db().select().from(schema.prepNotes).where(eq(schema.prepNotes.year, year)),
   ]);
   return people.map((p) => ({
-    person: { id: p.id, name: p.name },
+    person: { id: p.id, name: p.name, callName: callName(p) },
     notes: PREP_TOPICS.flatMap((topic) => {
       const n = notes.find((x) => x.personId === p.id && x.topic === topic);
       return n ? [{ topic, label: PREP_TOPIC_LABELS[topic], done: n.done, content: n.content, updatedAt: n.updatedAt.toISOString() }] : [];
@@ -130,7 +131,7 @@ export async function prepProgress(year: number): Promise<PrepProgress[]> {
     const last = mine.reduce<Date | null>((d, n) => (!d || n.updatedAt > d ? n.updatedAt : d), null);
     return {
       personId: p.id,
-      name: p.name,
+      name: callName(p),
       telegramUserId: p.telegramUserId,
       done: PREP_TOPICS.filter((t) => mine.some((n) => n.topic === t && n.done)),
       started: PREP_TOPICS.filter((t) => mine.some((n) => n.topic === t && !n.done)),
@@ -199,13 +200,13 @@ export function formatAnnouncement(cfg: PrepConfig, botUsername: string | undefi
 }
 
 export function formatGroupStatus(cfg: PrepConfig, daysLeft: number, progress: PrepProgress[], botUsername: string | undefined): string {
-  const lines = [`🐾 Còn ${daysLeft} ngày nữa là đến buổi lập kế hoạch ${cfg.year} (${cfg.meetingLabel}).`, ""];
+  const lines = [`🐾 Meo~ Còn ${daysLeft} ngày nữa là đến buổi lập kế hoạch ${cfg.year} (${cfg.meetingLabel}) rồi nè. Con báo tiến độ chuẩn bị xíu nha:`, ""];
   for (const p of progress) {
     const n = p.done.length;
     const state = n === 0 && p.started.length === 0 ? "chưa bắt đầu" : n >= PREP_TOPICS.length ? "xong hết rồi ✨" : `${n}/${PREP_TOPICS.length} phần`;
     lines.push(`• ${p.name}: ${state}`);
   }
-  lines.push("", `Không cần vội, mỗi tối một chút là kịp. Tiếp tục ở chat riêng nhé: ${startLink(botUsername)}`);
+  lines.push("", `Không cần vội đâu, mỗi tối nói chuyện với con một chút là kịp. Con chờ ở chat riêng nè 😽 ${startLink(botUsername)}`);
   return lines.join("\n");
 }
 

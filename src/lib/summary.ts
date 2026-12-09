@@ -10,10 +10,10 @@ export function euros(cents: number): string {
 
 /** Vietnamese weekly summary that opens the Sunday meeting. */
 export function formatWeeklySummary(week: Week, balanceCents: number): string {
-  const lines = [`📊 Tổng kết tuần ${week.weekStart}`];
+  const lines = [`📊 Meo~ Tổng kết tuần ${week.weekStart} của nhà mình nè 🐾`];
   const byPerson = new Map<string, Week["habits"]>();
   for (const h of week.habits) {
-    const k = h.person ?? `#${h.personId}`;
+    const k = h.callName ?? h.person ?? `#${h.personId}`;
     byPerson.set(k, [...(byPerson.get(k) ?? []), h]);
   }
   for (const [person, habits] of byPerson) {
@@ -26,9 +26,9 @@ export function formatWeeklySummary(week: Week, balanceCents: number): string {
     }
   }
   lines.push("");
-  if (week.teamBonus) lines.push(`🤝 Cả hai đạt hết mức tối thiểu: +${week.teamBonus} điểm đồng đội`);
+  if (week.teamBonus) lines.push(`🤝 Bố mẹ đều đạt hết mức tối thiểu, giỏi quá: +${week.teamBonus} điểm đồng đội 😽`);
   lines.push(`🫙 Hũ điểm tuần này: ${week.total} điểm → mở khóa ${euros(week.unlockCents)}`);
   lines.push(`💰 Quỹ thưởng hiện có: ${euros(balanceCents)} (chưa tính tuần này)`);
-  lines.push("", "Họp tuần ~20': tô kết quả, vướng gì, lịch tuần sau, rồi chuyển tiền vào quỹ nhé. Gõ /chuyenquy sau khi đã chuyển.");
+  lines.push("", "Giờ họp tuần ~20' thôi nè: tô kết quả, kể con nghe vướng gì, xếp lịch tuần sau, rồi chuyển tiền vào quỹ. Chuyển xong gõ /chuyenquy để con ghi lại nha 🐾");
   return lines.join("\n");
 }

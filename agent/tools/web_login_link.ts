@@ -13,7 +13,7 @@ export default defineTool({
     const personId = await resolvePersonId(auth);
     const url = loginUrl(personId);
     try {
-      await sendTelegramMessage(telegramUserId(auth)!, `Link vào chill-plan (dùng một lần, hết hạn sau 15 phút):\n${url}`);
+      await sendTelegramMessage(telegramUserId(auth)!, `Meo~ Link vào chill-plan nè 🐾 Chỉ dùng được một lần, sau 15 phút là hết hạn nha:\n${url}`);
       return { sentPrivately: true };
     } catch {
       return { sentPrivately: false, url };

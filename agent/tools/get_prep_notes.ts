@@ -1,6 +1,8 @@
 import { defineTool } from "eve/tools";
 import { z } from "zod";
 import { isPrivateChat, resolvePersonId } from "../lib/caller";
+import { callName, personByTelegramId } from "../../src/lib/plan";
+import { telegramUserId } from "../lib/caller";
 import { daysUntil, getPrepConfig, PREP_TOPIC_LABELS, PREP_TOPICS, prepNotesFor } from "../../src/lib/prep";
 import { timeZone } from "../../src/lib/config";
 import { toLocalDate } from "../../src/scoring/dates";
@@ -15,7 +17,10 @@ export default defineTool({
     const personId = await resolvePersonId(auth);
     const cfg = await getPrepConfig();
     const notes = await prepNotesFor(personId, cfg.year);
+    const me = await personByTelegramId(telegramUserId(auth)!);
     return {
+      /** How to address the person: "Bố" or "Mẹ"; you are "con". */
+      you: me ? callName(me) : null,
       ...cfg,
       daysLeft: daysUntil(toLocalDate(new Date(), timeZone()), cfg.meetingDate),
       topics: PREP_TOPICS.map((topic) => {

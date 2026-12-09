@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { and, desc, gte, isNotNull, lt } from "drizzle-orm";
 import { db, schema } from "../../src/db";
-import { fundRulesFromEnv, timeZone } from "../../src/lib/config";
+import { timeZone } from "../../src/lib/config";
+import { getFundRules } from "../../src/lib/settings";
 import { getProgress, listPeople } from "../../src/lib/plan";
 import { addDays, type LocalDate, monthOf, weekStartOf, weekStartsBetween } from "../../src/scoring/dates";
 import { DEFAULT_RULES } from "../../src/scoring/rules";
@@ -74,7 +75,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
   const last = weeks[weeks.length - 1];
   // Enough history for the chart (8 weeks) and the running streak.
   const historyFrom = addDays(first, -7 * 26);
-  const [allWeeks, people, goalRows, photos] = await Promise.all([
+  const [allWeeks, people, goalRows, photos, fund] = await Promise.all([
     getProgress({ from: historyFrom, to: last }),
     listPeople(),
     db().select().from(schema.goals),
@@ -90,6 +91,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
       )
       .orderBy(desc(schema.checkIns.doneAt))
       .limit(6),
+    getFundRules(),
   ]);
   const byWeek = new Map(allWeeks.map((w) => [w.weekStart, w]));
   const inPeriod = weeks.map((ws) => byWeek.get(ws)).filter((w) => !!w);
@@ -106,7 +108,6 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
   const rows = past.flatMap((w) => w.habits);
   const metRows = rows.filter((h) => h.level !== "none").length;
   const cents = past.reduce((s, w) => s + w.unlockCents, 0);
-  const fund = fundRulesFromEnv();
   const budgetCents = fund.monthlyBudgetCents * (period === "quarter" ? 3 : 1);
   const teamWeeks = past.filter((w) => w.teamBonus > 0).length;
 

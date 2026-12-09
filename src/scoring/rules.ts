@@ -36,7 +36,7 @@ export const DEFAULT_RULES: ScoringRules = {
 };
 
 export interface FundRules {
-  /** Monthly reward budget in cents (assumed 100 € until decided). */
+  /** Monthly reward budget in cents. Stored in `settings`; this is the default. */
   monthlyBudgetCents: number;
   /** Points that unlock the whole monthly budget. */
   pointsForFullBudget: number;

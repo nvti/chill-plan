@@ -11,6 +11,7 @@
 import "dotenv/config";
 import { readFileSync } from "node:fs";
 import * as plan from "../src/lib/plan";
+import * as settings from "../src/lib/settings";
 import { timeZone } from "../src/lib/config";
 import { toLocalDate } from "../src/scoring/dates";
 
@@ -46,6 +47,11 @@ const COMMANDS: Record<string, { usage: string; run: (args: string[]) => Promise
   exemption: { usage: "exemption <personId> [date in week] [reason]", run: ([p, d, r]) => plan.useExemption(int(p), d ?? today(), r) },
 
   fund: { usage: "fund", run: () => plan.getFund() },
+  "fund:rules": { usage: "fund:rules   (monthly budget in cents and points for the full budget)", run: () => settings.getFundRules() },
+  "fund:rules:set": {
+    usage: `fund:rules:set '<json>'   e.g. {"monthlyBudgetEur":120,"pointsForFullBudget":50}  (either field may be omitted)`,
+    run: ([j]) => settings.setFundRules(json(j)),
+  },
   "fund:unlock": { usage: "fund:unlock [date in week]   (records money moved into the fund for that week; idempotent)", run: ([d]) => plan.recordWeekUnlock(d ?? today()) },
   "fund:spend": { usage: "fund:spend <euros> <note> [wishId]", run: ([e, n, w]) => plan.recordSpend({ amountCents: Math.round(Number(e) * 100), note: req(n, "note"), wishId: w ? int(w) : undefined }) },
   "wish:upsert": { usage: `wish:upsert '<json>'   e.g. {"title":"Đèn phòng khách","priceCents":8000}  (add "id" to update, "status":"agreed")`, run: ([j]) => plan.upsertWish(json(j)) },

@@ -1,5 +1,3 @@
-import { DEFAULT_FUND_RULES, type FundRules } from "../scoring/rules";
-
 /** Household time zone: weeks, reminders and the Sunday summary use it. */
 export function timeZone(): string {
   return process.env.APP_TIMEZONE || "Europe/Berlin";
@@ -18,13 +16,4 @@ export function allowedTelegramUserIds(): Set<string> {
       .map((s) => s.trim())
       .filter(Boolean),
   );
-}
-
-export function fundRulesFromEnv(): FundRules {
-  const budget = Number(process.env.REWARD_MONTHLY_BUDGET_EUR);
-  const points = Number(process.env.REWARD_POINTS_FOR_FULL_BUDGET);
-  return {
-    monthlyBudgetCents: Number.isFinite(budget) && budget > 0 ? Math.round(budget * 100) : DEFAULT_FUND_RULES.monthlyBudgetCents,
-    pointsForFullBudget: Number.isFinite(points) && points > 0 ? points : DEFAULT_FUND_RULES.pointsForFullBudget,
-  };
 }

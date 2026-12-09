@@ -3,7 +3,8 @@ import { db, schema } from "../db";
 import { addDays, isoWeekday, type LocalDate, monthOf, toLocalDate, weekStartOf } from "../scoring/dates";
 import { DEFAULT_RULES } from "../scoring/rules";
 import { type ScoringGoal, scoreWeeks, unlocksByWeek, type WeekScore } from "../scoring/score";
-import { fundRulesFromEnv, timeZone } from "./config";
+import { timeZone } from "./config";
+import { getFundRules } from "./settings";
 
 const { people, goals, schedules, milestones, checkIns, exemptions, fundLedger, wishes } = schema;
 
@@ -181,12 +182,13 @@ export async function getProgress(opts: { from: LocalDate; to: LocalDate }) {
   const scoring = goalRows.map((g) => toScoringGoal(g, tz));
   const earliest = scoring.reduce((m, g) => (g.startsOn < m ? g.startsOn : m), opts.from);
   // One day of slack on each side for time-zone offsets.
-  const [cis, ex] = await Promise.all([
+  const [cis, ex, fund] = await Promise.all([
     db()
       .select()
       .from(checkIns)
       .where(and(gte(checkIns.doneAt, new Date(`${addDays(earliest, -1)}T00:00:00Z`)), lt(checkIns.doneAt, new Date(`${addDays(opts.to, 8)}T00:00:00Z`)))),
     db().select().from(exemptions),
+    getFundRules(),
   ]);
   const weeks = scoreWeeks({
     people: ppl.map((p) => p.id),
@@ -197,7 +199,6 @@ export async function getProgress(opts: { from: LocalDate; to: LocalDate }) {
     from: opts.from,
     to: opts.to,
   });
-  const fund = fundRulesFromEnv();
   const unlocks = unlocksByWeek(weeks, fund);
   const goalTitle = new Map(goalRows.map((g) => [g.id, g.title]));
   const personName = new Map(ppl.map((p) => [p.id, p.name]));
@@ -209,12 +210,12 @@ export async function getProgress(opts: { from: LocalDate; to: LocalDate }) {
 }
 
 export async function getFund() {
-  const [ledger, wishList] = await Promise.all([
+  const [ledger, wishList, fund] = await Promise.all([
     db().select().from(fundLedger).orderBy(asc(fundLedger.createdAt)),
     db().select().from(wishes).orderBy(asc(wishes.id)),
+    getFundRules(),
   ]);
   const balanceCents = ledger.reduce((s, e) => s + (e.kind === "spend" ? -Math.abs(e.amountCents) : e.amountCents), 0);
-  const fund = fundRulesFromEnv();
   const centsPerPoint = fund.monthlyBudgetCents / fund.pointsForFullBudget;
   return {
     balanceCents,

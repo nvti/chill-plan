@@ -18,11 +18,17 @@ export function allowedTelegramUserIds(): Set<string> {
   );
 }
 
+/** Bố's Telegram user id: the default trial user. */
+const DEFAULT_TRIAL_USER_ID = "550974023";
+
 /**
- * Trial mode: when set to one partner's Telegram user id, Đô Đô talks only to
- * that person, only in their private chat and only about preparing the plan.
- * Nothing is posted in the group. Unset it to go live for both.
+ * Trial mode: Đô Đô talks only to one partner, only in their private chat and
+ * only about preparing the plan; nothing is posted in the group. On by default
+ * for bố (550974023). TELEGRAM_TRIAL_USER_ID picks another user id; set it to
+ * "off" to go live for both.
  */
 export function trialUserId(): string | undefined {
-  return process.env.TELEGRAM_TRIAL_USER_ID?.trim() || undefined;
+  const v = process.env.TELEGRAM_TRIAL_USER_ID?.trim();
+  if (!v) return DEFAULT_TRIAL_USER_ID;
+  return v.toLowerCase() === "off" ? undefined : v;
 }

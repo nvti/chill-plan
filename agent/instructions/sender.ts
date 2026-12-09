@@ -15,8 +15,11 @@ export default defineDynamic(async (ctx) => {
         "# Who you are talking to\n\nThis turn was started by a schedule, not by one person. Address the couple together as \"bố mẹ\" and call yourself \"con\". Never use anh, chị, bạn, mình, em or cậu.",
     });
   }
-  const person = await ctx.memo(["sender", tg], () => personByTelegramId(tg));
-  const name = person ? callName(person) : undefined;
+  // Memo results must be plain JSON, so keep only the name (a person row has Dates).
+  const name = await ctx.memo(["sender", tg], async () => {
+    const person = await personByTelegramId(tg);
+    return person ? callName(person) : null;
+  });
   if (!name) return null;
   const lower = name.toLowerCase();
   return defineInstructions({

@@ -15,6 +15,26 @@ export function toLocalDate(at: Date, timeZone: string): LocalDate {
   }).format(at);
 }
 
+/** Local wall-clock reading of `at`: date, ISO weekday (1 = Monday) and minutes since local midnight. */
+export function localClock(at: Date, timeZone: string): { date: LocalDate; weekday: number; minuteOfDay: number } {
+  const hm = new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(at);
+  const [h, m] = hm.split(":").map(Number);
+  const date = toLocalDate(at, timeZone);
+  return { date, weekday: isoWeekday(date), minuteOfDay: h * 60 + m };
+}
+
+/** `at` rounded to the nearest quarter hour, so a cron run a few seconds early or late reads the slot it was meant for. */
+export function nearestQuarterHour(at: Date): Date {
+  const q = 15 * 60_000;
+  return new Date(Math.round(at.getTime() / q) * q);
+}
+
+/** True when `minuteOfDay` falls in the 15-minute window that starts at hh:mm. */
+export function inQuarterHourWindow(minuteOfDay: number, hh: number, mm: number): boolean {
+  const start = hh * 60 + mm;
+  return minuteOfDay >= start && minuteOfDay < start + 15;
+}
+
 function parse(d: LocalDate): Date {
   return new Date(`${d}T00:00:00Z`);
 }

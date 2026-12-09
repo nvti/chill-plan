@@ -1,5 +1,8 @@
-/** Household time zone: weeks, reminders and the Sunday summary use it. */
-export function timeZone(): string {
+/**
+ * Fallback household time zone, used until one is saved in `settings` (see
+ * getTimeZone in src/lib/settings.ts, which everything should call instead).
+ */
+export function defaultTimeZone(): string {
   return process.env.APP_TIMEZONE || "Europe/Berlin";
 }
 

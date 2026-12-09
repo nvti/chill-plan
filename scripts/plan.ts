@@ -13,7 +13,6 @@ import { readFileSync } from "node:fs";
 import * as plan from "../src/lib/plan";
 import * as settings from "../src/lib/settings";
 import * as prep from "../src/lib/prep";
-import { timeZone } from "../src/lib/config";
 import { toLocalDate } from "../src/scoring/dates";
 
 const COMMANDS: Record<string, { usage: string; run: (args: string[]) => Promise<unknown> }> = {
@@ -36,8 +35,8 @@ const COMMANDS: Record<string, { usage: string; run: (args: string[]) => Promise
     run: ([j]) => plan.upsertMilestone(json(j)),
   },
 
-  progress: { usage: "progress [from YYYY-MM-DD] [to YYYY-MM-DD]   (defaults to this week)", run: ([f, t]) => plan.getProgress({ from: f ?? today(), to: t ?? f ?? today() }) },
-  checkins: { usage: "checkins [from] [to]   (defaults to today)", run: ([f, t]) => plan.listCheckIns({ from: f ?? today(), to: t ?? f ?? today() }) },
+  progress: { usage: "progress [from YYYY-MM-DD] [to YYYY-MM-DD]   (defaults to this week)", run: async ([f, t]) => plan.getProgress({ from: f ?? (await today()), to: t ?? f ?? (await today()) }) },
+  checkins: { usage: "checkins [from] [to]   (defaults to today)", run: async ([f, t]) => plan.listCheckIns({ from: f ?? (await today()), to: t ?? f ?? (await today()) }) },
   "checkin:add": {
     usage: `checkin:add '<json>'   e.g. {"goalId":1,"personId":1,"level":"target","note":"quên check-in","doneAt":"2027-01-05T06:30:00+01:00"}`,
     run: ([j]) => {
@@ -46,7 +45,7 @@ const COMMANDS: Record<string, { usage: string; run: (args: string[]) => Promise
     },
   },
   "checkin:delete": { usage: "checkin:delete <checkInId>", run: ([id]) => plan.deleteCheckIn(int(id)) },
-  exemption: { usage: "exemption <personId> [date in week] [reason]", run: ([p, d, r]) => plan.useExemption(int(p), d ?? today(), r) },
+  exemption: { usage: "exemption <personId> [date in week] [reason]", run: async ([p, d, r]) => plan.useExemption(int(p), d ?? (await today()), r) },
 
   fund: { usage: "fund", run: () => plan.getFund() },
   "fund:rules": { usage: "fund:rules   (monthly budget in cents and points for the full budget)", run: () => settings.getFundRules() },
@@ -54,13 +53,15 @@ const COMMANDS: Record<string, { usage: string; run: (args: string[]) => Promise
     usage: `fund:rules:set '<json>'   e.g. {"monthlyBudgetEur":120,"pointsForFullBudget":50}  (either field may be omitted)`,
     run: ([j]) => settings.setFundRules(json(j)),
   },
-  "fund:unlock": { usage: "fund:unlock [date in week]   (records money moved into the fund for that week; idempotent)", run: ([d]) => plan.recordWeekUnlock(d ?? today()) },
+  timezone: { usage: "timezone   (the household time zone every schedule and week uses)", run: async () => ({ timeZone: await settings.getTimeZone() }) },
+  "timezone:set": { usage: 'timezone:set <IANA zone>   e.g. Asia/Ho_Chi_Minh', run: ([z]) => settings.setTimeZone(req(z, "time zone")) },
+  "fund:unlock": { usage: "fund:unlock [date in week]   (records money moved into the fund for that week; idempotent)", run: async ([d]) => plan.recordWeekUnlock(d ?? (await today())) },
   "fund:spend": { usage: "fund:spend <euros> <note> [wishId]", run: ([e, n, w]) => plan.recordSpend({ amountCents: Math.round(Number(e) * 100), note: req(n, "note"), wishId: w ? int(w) : undefined }) },
   prep: {
     usage: "prep   (planning-meeting preparation: settings, days left, each person's topics done; no content)",
     run: async () => {
       const cfg = await prep.getPrepConfig();
-      return { ...cfg, daysLeft: prep.daysUntil(today(), cfg.meetingDate), announced: await prep.wasAnnounced(cfg.year), progress: await prep.prepProgress(cfg.year) };
+      return { ...cfg, daysLeft: prep.daysUntil(await today(), cfg.meetingDate), announced: await prep.wasAnnounced(cfg.year), progress: await prep.prepProgress(cfg.year) };
     },
   },
   "prep:set": {
@@ -78,8 +79,8 @@ const COMMANDS: Record<string, { usage: string; run: (args: string[]) => Promise
   "wish:upsert": { usage: `wish:upsert '<json>'   e.g. {"title":"Đèn phòng khách","priceCents":8000}  (add "id" to update, "status":"agreed")`, run: ([j]) => plan.upsertWish(json(j)) },
 };
 
-function today() {
-  return toLocalDate(new Date(), timeZone());
+async function today() {
+  return toLocalDate(new Date(), await settings.getTimeZone());
 }
 function req(v: string | undefined, name: string): string {
   if (!v) throw new Error(`Missing ${name}.`);

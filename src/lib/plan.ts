@@ -3,8 +3,7 @@ import { db, schema } from "../db";
 import { addDays, isoWeekday, type LocalDate, monthOf, toLocalDate, weekStartOf } from "../scoring/dates";
 import { DEFAULT_RULES } from "../scoring/rules";
 import { type ScoringGoal, scoreWeeks, unlocksByWeek, type WeekScore } from "../scoring/score";
-import { timeZone } from "./config";
-import { getFundRules } from "./settings";
+import { getFundRules, getTimeZone } from "./settings";
 
 const { people, goals, schedules, milestones, checkIns, exemptions, fundLedger, wishes } = schema;
 
@@ -110,7 +109,7 @@ export async function setSchedule(goalId: number, slots: SlotInput[]) {
 }
 
 export async function activeGoalsFor(personId: number) {
-  const year = Number(toLocalDate(new Date(), timeZone()).slice(0, 4));
+  const year = Number(toLocalDate(new Date(), await getTimeZone()).slice(0, 4));
   const rows = await db()
     .select()
     .from(goals)
@@ -188,7 +187,7 @@ function toScoringGoal(g: typeof goals.$inferSelect, tz: string): ScoringGoal {
 
 /** Weekly scores derived from check-ins for the weeks between `from` and `to`. */
 export async function getProgress(opts: { from: LocalDate; to: LocalDate }) {
-  const tz = timeZone();
+  const tz = await getTimeZone();
   const [ppl, goalRows] = await Promise.all([listPeople(), db().select().from(goals)]);
   const scoring = goalRows.map((g) => toScoringGoal(g, tz));
   const earliest = scoring.reduce((m, g) => (g.startsOn < m ? g.startsOn : m), opts.from);
@@ -263,7 +262,7 @@ export async function recordWeekUnlock(weekStart: LocalDate) {
 
 /** Slots whose reminder time falls in [now, now + windowMin). */
 export async function dueReminders(now: Date, windowMin: number) {
-  const tz = timeZone();
+  const tz = await getTimeZone();
   const rows = await db()
     .select({ slot: schedules, goal: goals })
     .from(schedules)
@@ -302,7 +301,7 @@ export function localDateTimeToUtc(day: LocalDate, hh: number, mm: number, tz: s
 
 /** People who have active habits but no check-in today (local), for the one evening nudge. */
 export async function peopleWithoutCheckInToday(now: Date) {
-  const tz = timeZone();
+  const tz = await getTimeZone();
   const today = toLocalDate(now, tz);
   const [ppl, slots, todays] = await Promise.all([
     listPeople(),

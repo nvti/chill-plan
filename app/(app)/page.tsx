@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { and, desc, gte, isNotNull, lt } from "drizzle-orm";
 import { db, schema } from "../../src/db";
-import { timeZone } from "../../src/lib/config";
+import { getTimeZone } from "../../src/lib/settings";
 import { getFundRules } from "../../src/lib/settings";
 import { getProgress, listPeople } from "../../src/lib/plan";
 import { addDays, type LocalDate, monthOf, weekStartOf, weekStartsBetween } from "../../src/scoring/dates";
@@ -63,7 +63,7 @@ function shift(period: Period, at: LocalDate, dir: 1 | -1): LocalDate {
 export default async function ReviewPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requirePerson();
   const sp = await searchParams;
-  const tz = timeZone();
+  const tz = await getTimeZone();
   const today = currentLocalDate(tz);
   const thisWeek = weekStartOf(today);
   const period: Period = (["week", "month", "quarter"] as const).find((p) => p === one(sp.p)) ?? "week";

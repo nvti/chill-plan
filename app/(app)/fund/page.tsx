@@ -1,6 +1,6 @@
 import { desc } from "drizzle-orm";
 import { db, schema } from "../../../src/db";
-import { timeZone } from "../../../src/lib/config";
+import { getTimeZone } from "../../../src/lib/settings";
 import { getFund, getProgress } from "../../../src/lib/plan";
 import { addDays, monthOf, toLocalDate, weekStartOf, weekStartsBetween } from "../../../src/scoring/dates";
 import { DEFAULT_RULES } from "../../../src/scoring/rules";
@@ -13,7 +13,7 @@ const LEDGER_KIND = { unlock: "Mở khóa", spend: "Chi", adjust: "Điều chỉ
 
 export default async function FundPage() {
   await requirePerson();
-  const tz = timeZone();
+  const tz = await getTimeZone();
   const today = currentLocalDate(tz);
   const thisWeek = weekStartOf(today);
   const month = monthOf(today);

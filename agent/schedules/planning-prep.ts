@@ -1,6 +1,7 @@
 import { defineSchedule } from "eve/schedules";
 import { postAsDoDo } from "../lib/proactive";
-import { groupChatId, timeZone, trialUserId } from "../../src/lib/config";
+import { groupChatId, trialUserId } from "../../src/lib/config";
+import { getTimeZone } from "../../src/lib/settings";
 import {
   daysUntil,
   formatAnnouncement,
@@ -30,8 +31,8 @@ import { toLocalDate } from "../../src/scoring/dates";
  * Fixed days only, at most one message per person per evening: no spam.
  */
 export default defineSchedule({
+  // Hourly in UTC; the local hour is computed from the time zone setting.
   cron: "0 * * * *",
-  timezone: process.env.APP_TIMEZONE || "Europe/Berlin",
   async run({ to, waitUntil, appAuth }) {
     // Trial mode: nothing in the group (the announcement waits until the trial ends);
     // private nudges only to the trial user.
@@ -40,7 +41,7 @@ export default defineSchedule({
     waitUntil(
       (async () => {
         const now = new Date();
-        const tz = timeZone();
+        const tz = await getTimeZone();
         const cfg = await getPrepConfig();
         const daysLeft = daysUntil(toLocalDate(now, tz), cfg.meetingDate);
         if (daysLeft < 0) return;

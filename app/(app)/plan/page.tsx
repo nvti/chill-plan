@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { timeZone } from "../../../src/lib/config";
+import { getTimeZone } from "../../../src/lib/settings";
 import { getPlan, listPeople } from "../../../src/lib/plan";
 import { db, schema } from "../../../src/db";
 import { TerminalIcon } from "../../_components/icons";
@@ -13,7 +13,7 @@ const STATUS: Record<PlanGoal["status"], string> = { active: "", paused: "Tạm 
 export default async function PlanPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requirePerson();
   const sp = await searchParams;
-  const today = currentLocalDate(timeZone());
+  const today = currentLocalDate(await getTimeZone());
   const thisYear = Number(today.slice(0, 4));
   const yearRows = await db().selectDistinct({ year: schema.goals.year }).from(schema.goals);
   const years = yearRows.map((r) => r.year).sort((a, b) => a - b);

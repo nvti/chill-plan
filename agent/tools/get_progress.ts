@@ -1,7 +1,7 @@
 import { defineTool } from "eve/tools";
 import { z } from "zod";
 import { getProgress } from "../../src/lib/plan";
-import { timeZone } from "../../src/lib/config";
+import { getTimeZone } from "../../src/lib/settings";
 import { toLocalDate } from "../../src/scoring/dates";
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -14,7 +14,7 @@ export default defineTool({
     to: day.optional().describe("Local date inside the last week"),
   }),
   async execute({ from, to }) {
-    const today = toLocalDate(new Date(), timeZone());
+    const today = toLocalDate(new Date(), await getTimeZone());
     return getProgress({ from: from ?? to ?? today, to: to ?? today });
   },
 });

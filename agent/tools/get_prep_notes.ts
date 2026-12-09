@@ -4,7 +4,7 @@ import { isPrivateChat, resolvePersonId } from "../lib/caller";
 import { callName, personByTelegramId } from "../../src/lib/plan";
 import { telegramUserId } from "../lib/caller";
 import { daysUntil, getPrepConfig, PREP_TOPIC_LABELS, PREP_TOPICS, prepNotesFor } from "../../src/lib/prep";
-import { timeZone } from "../../src/lib/config";
+import { getTimeZone } from "../../src/lib/settings";
 import { toLocalDate } from "../../src/scoring/dates";
 
 export default defineTool({
@@ -22,7 +22,7 @@ export default defineTool({
       /** How to address the person: "Bố" or "Mẹ"; you are "con". */
       you: me ? callName(me) : null,
       ...cfg,
-      daysLeft: daysUntil(toLocalDate(new Date(), timeZone()), cfg.meetingDate),
+      daysLeft: daysUntil(toLocalDate(new Date(), await getTimeZone()), cfg.meetingDate),
       topics: PREP_TOPICS.map((topic) => {
         const n = notes.find((x) => x.topic === topic);
         return { topic, label: PREP_TOPIC_LABELS[topic], status: n ? (n.done ? "done" : "in_progress") : "not_started", content: n?.content ?? null };

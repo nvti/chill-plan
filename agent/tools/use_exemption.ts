@@ -2,7 +2,7 @@ import { defineTool } from "eve/tools";
 import { z } from "zod";
 import { resolvePersonId } from "../lib/caller";
 import { useExemption } from "../../src/lib/plan";
-import { timeZone } from "../../src/lib/config";
+import { getTimeZone } from "../../src/lib/settings";
 import { toLocalDate } from "../../src/scoring/dates";
 
 export default defineTool({
@@ -14,6 +14,6 @@ export default defineTool({
   }),
   async execute({ week, reason }, ctx) {
     const pid = await resolvePersonId(ctx.session.auth.current);
-    return useExemption(pid, week ?? toLocalDate(new Date(), timeZone()), reason);
+    return useExemption(pid, week ?? toLocalDate(new Date(), await getTimeZone()), reason);
   },
 });

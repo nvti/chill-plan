@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { and, desc, eq, isNotNull } from "drizzle-orm";
 import { db, schema } from "../../../src/db";
-import { timeZone } from "../../../src/lib/config";
+import { getTimeZone } from "../../../src/lib/settings";
 import { listPeople } from "../../../src/lib/plan";
 import { toLocalDate, weekStartOf } from "../../../src/scoring/dates";
 import { dayMonth, isoWeek, one, weekRange } from "../../_lib/format";
@@ -12,7 +12,7 @@ const PAGE = 120;
 export default async function MemoriesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requirePerson();
   const sp = await searchParams;
-  const tz = timeZone();
+  const tz = await getTimeZone();
   const goalFilter = Number(one(sp.goal)) || null;
   const { checkIns, goals } = schema;
 

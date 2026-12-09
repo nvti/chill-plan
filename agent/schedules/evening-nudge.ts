@@ -1,13 +1,17 @@
 import { defineSchedule } from "eve/schedules";
 import { callName, peopleWithoutCheckInToday } from "../../src/lib/plan";
-import { trialUserId, groupChatId, timeZone } from "../../src/lib/config";
-import { toLocalDate } from "../../src/scoring/dates";
+import { trialUserId, groupChatId } from "../../src/lib/config";
+import { getTimeZone } from "../../src/lib/settings";
+import { inQuarterHourWindow, localClock, nearestQuarterHour } from "../../src/scoring/dates";
 import { postAsDoDo } from "../lib/proactive";
 
-/** One gentle evening nudge for planned slots with no check-in today. Never more. */
+/**
+ * One gentle evening nudge at 20:30 household time for planned slots with no
+ * check-in today. Never more. Runs every 15 minutes in UTC and checks the local
+ * time itself, because the time zone is a setting that can change at runtime.
+ */
 export default defineSchedule({
-  cron: "30 20 * * *",
-  timezone: process.env.APP_TIMEZONE || "Europe/Berlin",
+  cron: "*/15 * * * *",
   async run({ to, waitUntil, appAuth }) {
     const chatId = groupChatId();
     // Trial mode posts nothing in the group.
@@ -15,6 +19,8 @@ export default defineSchedule({
     waitUntil(
       (async () => {
         const now = new Date();
+        const clock = localClock(nearestQuarterHour(now), await getTimeZone());
+        if (!inQuarterHourWindow(clock.minuteOfDay, 20, 30)) return;
         const missing = await peopleWithoutCheckInToday(now);
         if (missing.length === 0) return;
         const lines = missing.map((m) => `• ${callName(m.person)}: ${m.missing.join(", ")}`);
@@ -22,7 +28,7 @@ export default defineSchedule({
           to,
           chatId,
           auth: appAuth,
-          key: `evening-nudge:${toLocalDate(now, timeZone())}`,
+          key: `evening-nudge:${clock.date}`,
           kind: "nhắc tối",
           brief: [
             "Evening check: these planned activities have no check-in yet today:",

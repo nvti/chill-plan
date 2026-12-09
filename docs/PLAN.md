@@ -55,7 +55,7 @@ Next.js (app/) — web xem lịch/mục tiêu (tháng 1–2)
 
 ## Luật điểm đã cài (xem test `src/scoring/score.test.ts`)
 
-- Tuần = thứ Hai–Chủ nhật theo `APP_TIMEZONE`.
+- Tuần = thứ Hai–Chủ nhật theo múi giờ của nhà. Múi giờ là một setting trong bảng `settings` (key `time_zone`), đổi được lúc chạy: nhắn Đô Đô ("đổi múi giờ sang Việt Nam", tool `set_timezone`) hoặc `pnpm plan timezone:set Asia/Ho_Chi_Minh`. Chưa đặt thì dùng `APP_TIMEZONE`, rồi `Europe/Berlin`. Các lịch chạy theo UTC (mỗi 15 phút hoặc mỗi giờ) và tự tính giờ địa phương, nên nhắc 20:30, tổng kết 19h Chủ nhật và giờ các buổi tập luôn theo múi giờ đang đặt.
 - Thói quen: đủ `minPerWeek` check-in → 1 điểm; đủ `targetPerWeek` check-in mức "mục tiêu" → 2 điểm.
 - +2 đồng đội khi mỗi người đều đạt tối thiểu mọi thói quen (tuần dùng thẻ miễn tính là không thất bại).
 - +5 mỗi khi chuỗi tuần đạt chạm bội số của 4; tuần thẻ miễn không cắt chuỗi.

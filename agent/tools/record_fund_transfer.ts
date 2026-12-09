@@ -2,7 +2,7 @@ import { defineTool } from "eve/tools";
 import { always } from "eve/tools/approval";
 import { z } from "zod";
 import { recordWeekUnlock } from "../../src/lib/plan";
-import { timeZone } from "../../src/lib/config";
+import { getTimeZone } from "../../src/lib/settings";
 import { addDays, toLocalDate } from "../../src/scoring/dates";
 
 export default defineTool({
@@ -13,7 +13,7 @@ export default defineTool({
   }),
   approval: { request: always(), prompt: () => "Bố mẹ chuyển tiền tuần này vào Quỹ thưởng rồi hả? Con ghi lại nha? 🐾" },
   async execute({ week }) {
-    const day = week ?? toLocalDate(new Date(), timeZone());
+    const day = week ?? toLocalDate(new Date(), await getTimeZone());
     const { entry, duplicate } = await recordWeekUnlock(day);
     return { duplicate, weekStart: entry.weekStart, points: entry.points, amountCents: entry.amountCents, nextWeek: addDays(entry.weekStart ?? day, 7) };
   },

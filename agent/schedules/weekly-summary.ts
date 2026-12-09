@@ -1,21 +1,27 @@
 import { defineSchedule } from "eve/schedules";
 import { getFund, getProgress } from "../../src/lib/plan";
-import { trialUserId, groupChatId, timeZone } from "../../src/lib/config";
+import { trialUserId, groupChatId } from "../../src/lib/config";
+import { getTimeZone } from "../../src/lib/settings";
 import { formatWeeklySummary } from "../../src/lib/summary";
-import { toLocalDate } from "../../src/scoring/dates";
+import { inQuarterHourWindow, localClock, nearestQuarterHour } from "../../src/scoring/dates";
 import { postAsDoDo } from "../lib/proactive";
 
-/** Sunday evening: week summary, points and money unlocked, to open the weekly meeting. */
+/**
+ * Sunday 19:00 household time: week summary, points and money unlocked, to open
+ * the weekly meeting. Runs every 15 minutes in UTC and checks the local time
+ * itself, because the time zone is a setting that can change at runtime.
+ */
 export default defineSchedule({
-  cron: "0 19 * * 0",
-  timezone: process.env.APP_TIMEZONE || "Europe/Berlin",
+  cron: "*/15 * * * *",
   async run({ to, waitUntil, appAuth }) {
     const chatId = groupChatId();
     // Trial mode posts nothing in the group.
     if (!chatId || trialUserId()) return;
     waitUntil(
       (async () => {
-        const today = toLocalDate(new Date(), timeZone());
+        const clock = localClock(nearestQuarterHour(new Date()), await getTimeZone());
+        if (clock.weekday !== 7 || !inQuarterHourWindow(clock.minuteOfDay, 19, 0)) return;
+        const today = clock.date;
         const [weeks, fund] = await Promise.all([getProgress({ from: `${today.slice(0, 7)}-01`, to: today }), getFund()]);
         const week = weeks.at(-1);
         if (!week) return;

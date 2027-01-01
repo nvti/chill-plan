@@ -104,7 +104,17 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
     w.habits.reduce((s, h) => s + DEFAULT_RULES.targetPoints * (goalById.get(h.goalId)?.sponsorId ? 2 : 1), 0) + DEFAULT_RULES.teamBonus;
 
   const points = past.reduce((s, w) => s + w.total, 0);
-  const maxPoints = past.reduce((s, w) => s + maxFor(w), 0);
+  // Monthly habits: the latest row per goal, person and month. A week's best case only counts what was
+  // done in it; a month or quarter's counts the full monthly target.
+  const reviewMonths = new Set(weeks.map((w) => monthOf(addDays(w, 6))));
+  const monthlyRows = past.flatMap((w) => w.monthly);
+  const monthlyEarned = monthlyRows.reduce((s, m) => s + m.points + m.sponsorPoints, 0);
+  const latestMonthly = [...new Map(monthlyRows.filter((m) => reviewMonths.has(m.month)).map((m) => [`${m.goalId}:${m.personId}:${m.month}`, m])).values()];
+  const monthlyMax =
+    period === "week"
+      ? monthlyEarned
+      : latestMonthly.reduce((s, m) => s + m.targetPerMonth * DEFAULT_RULES.monthlyPoints * (goalById.get(m.goalId)?.sponsorId ? 2 : 1), 0);
+  const maxPoints = past.reduce((s, w) => s + maxFor(w), 0) + monthlyMax;
   const rows = past.flatMap((w) => w.habits);
   const metRows = rows.filter((h) => h.level !== "none").length;
   const cents = past.reduce((s, w) => s + w.unlockCents, 0);
@@ -159,6 +169,11 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
   // One row per goal and person.
   type Cell = "target" | "min" | "none" | "exempt";
   const keys = [...new Set(rows.map((h) => `${h.goalId}:${h.personId}`))];
+  const whoFor = (goalId: number, personId: number) => {
+    const goal = goalById.get(goalId);
+    if (goal?.shared) return `${personName.get(personId)} · chung`;
+    return goal?.sponsorId ? `${personName.get(personId)} · ${personName.get(goal.sponsorId)} tặng` : personName.get(personId);
+  };
   const goalRowsView = keys.map((k) => {
     const [goalId, personId] = k.split(":").map(Number);
     const goal = goalById.get(goalId);
@@ -181,13 +196,22 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
       badge = `${met}/${weeksOf.length} tuần`;
       badgeLevel = met === weeksOf.length ? "target" : met * 2 >= weeksOf.length ? "min" : "none";
     }
-    const who = goal?.shared
-      ? `${personName.get(personId)} · chung`
-      : goal?.sponsorId
-        ? `${personName.get(personId)} · ${personName.get(goal.sponsorId)} tặng`
-        : personName.get(personId);
-    return { key: k, title: goal?.title ?? `#${goalId}`, who, cells, badge, badgeLevel };
+    return { key: k, title: goal?.title ?? `#${goalId}`, who: whoFor(goalId, personId), cells, badge, badgeLevel };
   });
+  for (const k of new Set(latestMonthly.map((m) => `${m.goalId}:${m.personId}`))) {
+    const [goalId, personId] = k.split(":").map(Number);
+    const mine = latestMonthly.filter((m) => m.goalId === goalId && m.personId === personId);
+    const cells = mine.flatMap((m) => Array.from({ length: m.targetPerMonth }, (_, i): Cell => (i < m.doneInMonth ? "target" : "none")));
+    const done = cells.filter((c) => c === "target").length;
+    goalRowsView.push({
+      key: `m${k}`,
+      title: goalById.get(goalId)?.title ?? `#${goalId}`,
+      who: whoFor(goalId, personId),
+      cells,
+      badge: `${done}/${cells.length} ${period === "quarter" ? "lần" : "trong tháng"}`,
+      badgeLevel: done === cells.length ? "target" : done > 0 ? "min" : "none",
+    });
+  }
 
   const href = (p: Period, a: LocalDate) => `/?p=${p}&at=${a}`;
   const prev = shift(period, first, -1);

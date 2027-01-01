@@ -23,7 +23,7 @@ const COMMANDS: Record<string, { usage: string; run: (args: string[]) => Promise
 
   plan: { usage: "plan <year> [quarter]", run: ([y, q]) => plan.getPlan({ year: int(y), quarter: q ? int(q) : undefined }) },
   "goal:upsert": {
-    usage: `goal:upsert '<json>'   e.g. {"year":2027,"type":"habit","title":"Chạy bộ","ownerId":1,"minPerWeek":2,"targetPerWeek":4,"minText":"2×20'","targetText":"4 lần","keywords":["chạy"]}  (add "id" to update; "shared":true for a shared goal; "sponsorId" for a gifted goal)`,
+    usage: `goal:upsert '<json>'   e.g. {"year":2027,"type":"habit","title":"Chạy bộ","ownerId":1,"minPerWeek":2,"targetPerWeek":4,"minText":"2×20'","targetText":"4 lần","keywords":["chạy"]}  (add "id" to update; "shared":true for a shared goal; "sponsorId" for a gifted goal; "targetPerMonth":1 instead of the weekly counts for a monthly habit)`,
     run: ([j]) => plan.upsertGoal(json(j)),
   },
   "schedule:set": {

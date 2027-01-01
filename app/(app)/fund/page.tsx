@@ -63,7 +63,7 @@ export default async function FundPage() {
         <div className="card card-tint" style={{ padding: 24, gap: 10 }}>
           <div className="kpi-label" style={{ color: "#9A3412", fontWeight: 700 }}>Cách tính</div>
           <p style={{ fontSize: 15, lineHeight: 1.55 }}>
-            Tối thiểu = {DEFAULT_RULES.minPoints} điểm, mục tiêu = {DEFAULT_RULES.targetPoints}, cả hai giữ trọn tối thiểu +{DEFAULT_RULES.teamBonus}, chuỗi {DEFAULT_RULES.streakWeeks} tuần +{DEFAULT_RULES.streakBonus}.
+            Tối thiểu = {DEFAULT_RULES.minPoints} điểm, mục tiêu = {DEFAULT_RULES.targetPoints}, cả hai giữ trọn tối thiểu +{DEFAULT_RULES.teamBonus}, chuỗi {DEFAULT_RULES.streakWeeks} tuần +{DEFAULT_RULES.streakBonus}, việc theo tháng +{DEFAULT_RULES.monthlyPoints} mỗi lần.
             {" "}{fund.rules.pointsForFullBudget} điểm mở khóa trọn {euro(budget)}, tức 1 điểm ≈ {euro(Math.round(centsPerPoint))}.
           </p>
           <p className="body-text">Tiền chưa mở khóa không mất, chỉ ở lại tiết kiệm chung.</p>

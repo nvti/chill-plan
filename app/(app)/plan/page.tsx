@@ -40,7 +40,9 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
   const levelsOf = (g: PlanGoal) =>
     g.type === "project"
       ? `${g.milestones.filter((m) => m.doneAt).length}/${g.milestones.length} mốc xong`
-      : `Tối thiểu ${g.minPerWeek ?? "–"} · mục tiêu ${g.targetPerWeek ?? "–"} / tuần`;
+      : g.targetPerMonth
+        ? `${g.targetPerMonth} lần / tháng`
+        : `Tối thiểu ${g.minPerWeek ?? "–"} · mục tiêu ${g.targetPerWeek ?? "–"} / tuần`;
   const daysOf = (g: PlanGoal) => [...new Set(g.schedules.filter((s) => s.active).map((s) => s.weekday))].sort((a, b) => a - b);
 
   const selectedId = Number(one(sp.goal));
@@ -223,7 +225,15 @@ function GoalDetail({ goal, kind, owner, sponsor, days }: { goal: PlanGoal; kind
           {sponsor} tặng mục tiêu này và là người đồng hành. {owner} là người nhận nên tự đặt mức tối thiểu và mục tiêu.
         </div>
       )}
-      {goal.type === "habit" ? (
+      {goal.type === "habit" && goal.targetPerMonth ? (
+        <div className="levels">
+          <div className="level level-target">
+            <span className="level-label">Mục tiêu</span>
+            <span className="level-value">{goal.targetPerMonth} lần / tháng</span>
+            {goal.targetText && <span style={{ fontSize: 14, lineHeight: 1.4 }}>{goal.targetText}</span>}
+          </div>
+        </div>
+      ) : goal.type === "habit" ? (
         <div className="levels">
           <div className="level">
             <span className="level-label">Tối thiểu</span>

@@ -7,6 +7,8 @@ export interface ScoringRules {
   minPoints: number;
   /** Points for a habit that reached its target this week. */
   targetPoints: number;
+  /** Points for each time a monthly habit is done, up to its times per month. */
+  monthlyPoints: number;
   /** Bonus when every person reached the minimum of every habit this week. */
   teamBonus: number;
   /** Bonus each time a habit's run of successful weeks reaches a multiple of this. */
@@ -25,6 +27,7 @@ export interface ScoringRules {
 export const DEFAULT_RULES: ScoringRules = {
   minPoints: 1,
   targetPoints: 2,
+  monthlyPoints: 4,
   teamBonus: 2,
   streakWeeks: 4,
   streakBonus: 5,

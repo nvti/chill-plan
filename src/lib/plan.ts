@@ -67,6 +67,7 @@ export type GoalInput = {
   targetText?: string | null;
   minPerWeek?: number | null;
   targetPerWeek?: number | null;
+  targetPerMonth?: number | null;
   keywords?: string[];
   status?: "active" | "paused" | "done" | "dropped";
   startsOn?: string | null;
@@ -78,6 +79,11 @@ export async function upsertGoal(input: GoalInput) {
   if (input.sponsorId && input.sponsorId === input.ownerId) throw new Error("The sponsor must be the other person.");
   if (input.type === "habit" && input.minPerWeek != null && input.targetPerWeek != null && input.targetPerWeek < input.minPerWeek) {
     throw new Error("targetPerWeek must be at least minPerWeek.");
+  }
+  if (input.targetPerMonth != null) {
+    if (input.type !== "habit") throw new Error("targetPerMonth is only for habits.");
+    if (!Number.isInteger(input.targetPerMonth) || input.targetPerMonth < 1) throw new Error("targetPerMonth must be a whole number of at least 1.");
+    if (input.minPerWeek != null || input.targetPerWeek != null) throw new Error("A habit is either weekly (minPerWeek/targetPerWeek) or monthly (targetPerMonth), not both.");
   }
   const { id, ...values } = input;
   if (id) {
@@ -181,6 +187,7 @@ function toScoringGoal(g: typeof goals.$inferSelect, tz: string): ScoringGoal {
     shared: g.shared,
     minPerWeek: g.minPerWeek,
     targetPerWeek: g.targetPerWeek,
+    targetPerMonth: g.targetPerMonth,
     startsOn: g.startsOn ?? toLocalDate(g.createdAt, tz),
   };
 }
@@ -217,6 +224,7 @@ export async function getProgress(opts: { from: LocalDate; to: LocalDate }) {
     ...w,
     unlockCents: unlocks[i].cents,
     habits: w.habits.map((h) => ({ ...h, goal: goalTitle.get(h.goalId), person: personName.get(h.personId), callName: personCall.get(h.personId) })),
+    monthly: w.monthly.map((m) => ({ ...m, goal: goalTitle.get(m.goalId), person: personName.get(m.personId), callName: personCall.get(m.personId) })),
   }));
 }
 

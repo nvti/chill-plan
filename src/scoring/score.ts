@@ -16,6 +16,8 @@ export interface ScoringGoal {
   shared: boolean;
   minPerWeek: number | null;
   targetPerWeek: number | null;
+  /** Set for a monthly habit (e.g. one workshop a month); the weekly counts are then null. */
+  targetPerMonth?: number | null;
   /** Local date the goal starts counting from. */
   startsOn: LocalDate;
 }
@@ -52,9 +54,30 @@ export interface HabitWeek {
   sponsorPoints: number;
 }
 
+/**
+ * A monthly habit in one week. Each check-in earns points in the week it was
+ * done, until the calendar month's count is reached. Monthly habits never
+ * affect the team bonus or streaks: a week without one is not a miss.
+ */
+export interface MonthlyWeek {
+  goalId: number;
+  personId: number;
+  /** "YYYY-MM" the check-ins count for. */
+  month: string;
+  /** Check-ins this week in that month. */
+  count: number;
+  /** Check-ins in the month up to the end of this week. */
+  doneInMonth: number;
+  targetPerMonth: number;
+  points: number;
+  /** Extra points for the sponsor of a gifted goal. */
+  sponsorPoints: number;
+}
+
 export interface WeekScore {
   weekStart: LocalDate;
   habits: HabitWeek[];
+  monthly: MonthlyWeek[];
   teamBonus: number;
   total: number;
 }
@@ -81,9 +104,14 @@ function isScoredHabit(g: ScoringGoal): boolean {
   return g.type === "habit" && g.status !== "dropped" && (g.minPerWeek ?? 0) > 0;
 }
 
+function isMonthlyHabit(g: ScoringGoal): boolean {
+  return g.type === "habit" && g.status === "active" && (g.targetPerMonth ?? 0) > 0;
+}
+
 export function scoreWeeks(input: ScoreInput): WeekScore[] {
   const rules = input.rules ?? DEFAULT_RULES;
-  const habits = input.goals.filter(isScoredHabit);
+  const monthlyHabits = input.goals.filter(isMonthlyHabit);
+  const habits = input.goals.filter((g) => isScoredHabit(g) && !(g.targetPerMonth ?? 0));
 
   // Bucket check-ins by goal/person/week.
   const buckets = new Map<string, { count: number; target: number }>();
@@ -96,14 +124,24 @@ export function scoreWeeks(input: ScoreInput): WeekScore[] {
     if (c.level === "target") b.target += 1;
     buckets.set(k, b);
   }
+  // Monthly habits: check-ins per goal/person/week, split by calendar month.
+  const monthBuckets = new Map<string, Map<string, number>>();
+  for (const c of input.checkIns) {
+    const day = toLocalDate(c.doneAt, input.timeZone);
+    const k = key(c.goalId, c.personId, weekStartOf(day));
+    const byMonth = monthBuckets.get(k) ?? new Map<string, number>();
+    byMonth.set(monthOf(day), (byMonth.get(monthOf(day)) ?? 0) + 1);
+    monthBuckets.set(k, byMonth);
+  }
   const exempt = new Set(input.exemptions.map((e) => `${e.personId}:${weekStartOf(e.weekStart)}`));
 
   // Walk from the earliest goal start so streaks and restarts see history.
-  const earliest = habits.reduce<LocalDate>((m, g) => (g.startsOn < m ? g.startsOn : m), input.from);
+  const earliest = [...habits, ...monthlyHabits].reduce<LocalDate>((m, g) => (g.startsOn < m ? g.startsOn : m), input.from);
   const weeks = weekStartsBetween(earliest, input.to);
   const firstReported = weekStartOf(input.from);
 
   const state = new Map<string, { streak: number; emptyRun: number }>();
+  const monthDone = new Map<string, number>();
   const out: WeekScore[] = [];
 
   for (const week of weeks) {
@@ -164,6 +202,27 @@ export function scoreWeeks(input: ScoreInput): WeekScore[] {
       }
     }
 
+    const monthly: MonthlyWeek[] = [];
+    for (const goal of monthlyHabits) {
+      if (weekStartOf(goal.startsOn) > week) continue;
+      const perMonth = goal.targetPerMonth ?? 0;
+      for (const personId of trackedPeople(goal, input.people)) {
+        const byMonth = monthBuckets.get(key(goal.id, personId, week));
+        // Always report the week's review month; a week across two months can add the other one.
+        const months = [...new Set([...(byMonth?.keys() ?? []), monthOf(addDays(week, 6))])].sort();
+        for (const month of months) {
+          const mk = `${goal.id}:${personId}:${month}`;
+          const before = monthDone.get(mk) ?? 0;
+          const count = byMonth?.get(month) ?? 0;
+          const doneInMonth = before + count;
+          monthDone.set(mk, doneInMonth);
+          const points = (Math.min(doneInMonth, perMonth) - Math.min(before, perMonth)) * rules.monthlyPoints;
+          const sponsorPoints = rules.sponsorEarnsToo && goal.sponsorId !== null && goal.sponsorId !== personId ? points : 0;
+          monthly.push({ goalId: goal.id, personId, month, count, doneInMonth, targetPerMonth: perMonth, points, sponsorPoints });
+        }
+      }
+    }
+
     // Team bonus: every person has at least one habit and met (or was exempt
     // from) the minimum of all of them.
     const everyoneMet =
@@ -174,9 +233,11 @@ export function scoreWeeks(input: ScoreInput): WeekScore[] {
       });
     const teamBonus = everyoneMet ? rules.teamBonus : 0;
     const total =
-      rows.reduce((s, r) => s + r.points + r.streakBonus + r.sponsorPoints, 0) + teamBonus;
+      rows.reduce((s, r) => s + r.points + r.streakBonus + r.sponsorPoints, 0) +
+      monthly.reduce((s, r) => s + r.points + r.sponsorPoints, 0) +
+      teamBonus;
 
-    if (week >= firstReported) out.push({ weekStart: week, habits: rows, teamBonus, total });
+    if (week >= firstReported) out.push({ weekStart: week, habits: rows, monthly, teamBonus, total });
   }
   return out;
 }

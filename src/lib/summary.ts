@@ -11,18 +11,17 @@ export function euros(cents: number): string {
 /** Vietnamese weekly summary that opens the Sunday meeting. */
 export function formatWeeklySummary(week: Week, balanceCents: number): string {
   const lines = [`📊 Meo~ Tổng kết tuần ${week.weekStart} của nhà mình nè 🐾`];
-  const byPerson = new Map<string, Week["habits"]>();
-  for (const h of week.habits) {
-    const k = h.callName ?? h.person ?? `#${h.personId}`;
-    byPerson.set(k, [...(byPerson.get(k) ?? []), h]);
-  }
-  for (const [person, habits] of byPerson) {
+  const nameOf = (h: { callName?: string; person?: string; personId: number }) => h.callName ?? h.person ?? `#${h.personId}`;
+  for (const person of new Set([...week.habits, ...week.monthly].map(nameOf))) {
     lines.push("", `👤 ${person}`);
-    for (const h of habits) {
+    for (const h of week.habits.filter((x) => nameOf(x) === person)) {
       const extra = [h.restart ? "tuần khởi động lại" : "", h.streakBonus ? `chuỗi ${h.streak} tuần +${h.streakBonus}` : "", h.sponsorPoints ? `đồng hành +${h.sponsorPoints}` : ""]
         .filter(Boolean)
         .join(", ");
       lines.push(`• ${h.goal}: ${h.count}/${h.minNeeded}–${h.targetNeeded} lần, ${LEVEL[h.level]} (+${h.points})${extra ? ` · ${extra}` : ""}`);
+    }
+    for (const m of week.monthly.filter((x) => nameOf(x) === person)) {
+      lines.push(`• ${m.goal}: ${m.doneInMonth}/${m.targetPerMonth} lần trong tháng ${Number(m.month.slice(5))} (+${m.points})${m.sponsorPoints ? ` · đồng hành +${m.sponsorPoints}` : ""}`);
     }
   }
   lines.push("");

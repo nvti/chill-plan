@@ -63,6 +63,8 @@ export const goals = pgTable(
     minPerWeek: smallint("min_per_week"),
     /** Habit: check-ins per week (at target level) to reach the target. */
     targetPerWeek: smallint("target_per_week"),
+    /** Monthly habit: times per calendar month. Used instead of the weekly counts, never with them. */
+    targetPerMonth: smallint("target_per_month"),
     /** Short aliases that help guess the goal from a Telegram caption. */
     keywords: text("keywords").array().notNull().default([]),
     status: goalStatus("status").notNull().default("active"),

@@ -212,6 +212,15 @@ code { font-family: ui-monospace, Menlo, monospace; font-weight: 600; }
 .primary { height: 52px; border-radius: 16px; background: var(--ink); color: #fff; text-decoration: none; font-weight: 700; font-size: 16px; display: flex; align-items: center; justify-content: center; gap: 10px; }
 .primary:hover { color: #fff; background: #000; }
 
+/* Loading */
+.skeleton { display: flex; flex-direction: column; gap: 24px; animation: skeleton-pulse 1.2s ease-in-out infinite alternate; }
+.skeleton > div { background: var(--sand); border-radius: 24px; }
+.skeleton > .skeleton-head { height: 84px; max-width: 460px; }
+.skeleton > .skeleton-row { height: 64px; }
+.skeleton > .skeleton-body { height: 420px; }
+@keyframes skeleton-pulse { from { opacity: 1; } to { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
+
 @media (max-width: 1100px) {
   .split, .split-wide { grid-template-columns: minmax(0, 1fr); }
   .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }

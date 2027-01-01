@@ -10,13 +10,11 @@ import { requirePerson } from "../../_lib/session";
 const PAGE = 120;
 
 export default async function MemoriesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  await requirePerson();
-  const sp = await searchParams;
-  const tz = await getTimeZone();
+  const [, sp, tz] = await Promise.all([requirePerson(), searchParams, getTimeZone()]);
   const goalFilter = Number(one(sp.goal)) || null;
   const { checkIns, goals } = schema;
 
-  const [people, goalRows, photos] = await Promise.all([
+  const [people, goalRows, photos, withPhotos] = await Promise.all([
     listPeople(),
     db().select().from(goals),
     db()
@@ -25,11 +23,11 @@ export default async function MemoriesPage({ searchParams }: { searchParams: Pro
       .where(and(isNotNull(checkIns.photoPath), goalFilter ? eq(checkIns.goalId, goalFilter) : undefined))
       .orderBy(desc(checkIns.doneAt))
       .limit(PAGE),
+    // Only goals that have photos are worth a filter chip.
+    db().selectDistinct({ goalId: checkIns.goalId }).from(checkIns).where(isNotNull(checkIns.photoPath)),
   ]);
   const goalById = new Map(goalRows.map((g) => [g.id, g]));
   const personName = new Map(people.map((p) => [p.id, p.name]));
-  // Only goals that have photos are worth a filter chip.
-  const withPhotos = await db().selectDistinct({ goalId: checkIns.goalId }).from(checkIns).where(isNotNull(checkIns.photoPath));
   const filterGoals = withPhotos.map((r) => goalById.get(r.goalId)).filter((g) => !!g);
 
   const groups = new Map<string, typeof photos>();

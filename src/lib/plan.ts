@@ -34,19 +34,14 @@ export async function personByTelegramId(telegramUserId: string) {
 }
 
 export async function getPlan(opts: { year: number; quarter?: number }) {
-  const rows = await db()
-    .select()
-    .from(goals)
-    .where(eq(goals.year, opts.year))
-    .orderBy(asc(goals.id));
+  // One round trip: the slots and milestones pick the year's goals themselves.
+  const ids = db().select({ id: goals.id }).from(goals).where(eq(goals.year, opts.year));
+  const [rows, slots, steps] = await Promise.all([
+    db().select().from(goals).where(eq(goals.year, opts.year)).orderBy(asc(goals.id)),
+    db().select().from(schedules).where(inArray(schedules.goalId, ids)),
+    db().select().from(milestones).where(inArray(milestones.goalId, ids)).orderBy(asc(milestones.sortOrder)),
+  ]);
   const list = opts.quarter ? rows.filter((g) => g.quarter === null || g.quarter === opts.quarter) : rows;
-  const ids = list.map((g) => g.id);
-  const [slots, steps] = ids.length
-    ? await Promise.all([
-        db().select().from(schedules).where(inArray(schedules.goalId, ids)),
-        db().select().from(milestones).where(inArray(milestones.goalId, ids)).orderBy(asc(milestones.sortOrder)),
-      ])
-    : [[], []];
   return list.map((g) => ({
     ...g,
     schedules: slots.filter((s) => s.goalId === g.id),

@@ -12,8 +12,7 @@ const WISH_STATUS = { idea: "Ý tưởng", agreed: "Đã đồng ý", bought: "�
 const LEDGER_KIND = { unlock: "Mở khóa", spend: "Chi", adjust: "Điều chỉnh" } as const;
 
 export default async function FundPage() {
-  await requirePerson();
-  const tz = await getTimeZone();
+  const [, tz] = await Promise.all([requirePerson(), getTimeZone()]);
   const today = currentLocalDate(tz);
   const thisWeek = weekStartOf(today);
   const month = monthOf(today);

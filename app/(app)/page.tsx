@@ -61,9 +61,7 @@ function shift(period: Period, at: LocalDate, dir: 1 | -1): LocalDate {
 }
 
 export default async function ReviewPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  await requirePerson();
-  const sp = await searchParams;
-  const tz = await getTimeZone();
+  const [, sp, tz] = await Promise.all([requirePerson(), searchParams, getTimeZone()]);
   const today = currentLocalDate(tz);
   const thisWeek = weekStartOf(today);
   const period: Period = (["week", "month", "quarter"] as const).find((p) => p === one(sp.p)) ?? "week";

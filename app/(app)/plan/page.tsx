@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getTimeZone } from "../../../src/lib/settings";
 import { getPlan, listPeople } from "../../../src/lib/plan";
 import { db, schema } from "../../../src/db";
+import { GoalLink, SelectedGoal } from "../../_components/goal-select";
 import { TerminalIcon } from "../../_components/icons";
 import { currentLocalDate, dayMonth, one, personColor, WEEKDAYS } from "../../_lib/format";
 import { requirePerson } from "../../_lib/session";
@@ -11,11 +12,15 @@ type PlanGoal = Awaited<ReturnType<typeof getPlan>>[number];
 const STATUS: Record<PlanGoal["status"], string> = { active: "", paused: "Tạm dừng", done: "Xong", dropped: "Đã bỏ" };
 
 export default async function PlanPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  await requirePerson();
-  const sp = await searchParams;
-  const today = currentLocalDate(await getTimeZone());
+  const [, sp, tz, yearRows, people] = await Promise.all([
+    requirePerson(),
+    searchParams,
+    getTimeZone(),
+    db().selectDistinct({ year: schema.goals.year }).from(schema.goals),
+    listPeople(),
+  ]);
+  const today = currentLocalDate(tz);
   const thisYear = Number(today.slice(0, 4));
-  const yearRows = await db().selectDistinct({ year: schema.goals.year }).from(schema.goals);
   const years = yearRows.map((r) => r.year).sort((a, b) => a - b);
   const defaultYear = years.find((y) => y >= thisYear) ?? years[years.length - 1] ?? thisYear;
   const year = Number(one(sp.y)) || defaultYear;
@@ -23,7 +28,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
   const qParam = Number(one(sp.q));
   const quarter = qParam >= 1 && qParam <= 4 ? qParam : defaultQuarter;
 
-  const [people, plan] = await Promise.all([listPeople(), getPlan({ year, quarter })]);
+  const plan = await getPlan({ year, quarter });
   const goals = plan.filter((g) => g.status !== "dropped");
   const name = (id: number | null) => people.find((p) => p.id === id)?.name ?? "?";
   const personIndex = (id: number | null) => {
@@ -45,8 +50,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
         : `Tối thiểu ${g.minPerWeek ?? "–"} · mục tiêu ${g.targetPerWeek ?? "–"} / tuần`;
   const daysOf = (g: PlanGoal) => [...new Set(g.schedules.filter((s) => s.active && !s.onDate).map((s) => s.weekday))].sort((a, b) => a - b);
 
-  const selectedId = Number(one(sp.goal));
-  const selected = goals.find((g) => g.id === selectedId) ?? goals[0];
+  const goalIds = goals.map((g) => g.id);
   const href = (q: number, goal?: number) => `/plan?y=${year}&q=${q}${goal ? `&goal=${goal}` : ""}`;
 
   // Method check (docs/DESIGN.md): 2 own + 1 gifted each, 1–2 shared, 4–5 in total.
@@ -96,7 +100,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
         <div className="controls">
           <div className="segmented" role="group" aria-label="Quý">
             {[1, 2, 3, 4].map((q) => (
-              <Link key={q} href={href(q)} aria-current={q === quarter}>
+              <Link key={q} href={href(q)} prefetch aria-current={q === quarter}>
                 Quý {q}
               </Link>
             ))}
@@ -140,7 +144,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
                   const k = kindOf(g);
                   const days = daysOf(g);
                   return (
-                    <Link key={g.id} href={href(quarter, g.id)} className="goal-card" aria-current={g.id === selected?.id} scroll={false}>
+                    <GoalLink key={g.id} id={g.id} ids={goalIds} href={href(quarter, g.id)}>
                       <span className="chip" data-kind={g.status === "active" ? k.kind : "paused"}>
                         {k.label}
                         {STATUS[g.status] && ` · ${STATUS[g.status]}`}
@@ -148,7 +152,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
                       <span className="goal-card-title">{g.title}</span>
                       <span className="note">{levelsOf(g)}</span>
                       <span className="goal-card-when">{days.length ? days.map((d) => WEEKDAYS[d - 1]).join(" · ") : "Không lịch cố định"}</span>
-                    </Link>
+                    </GoalLink>
                   );
                 })}
               </div>
@@ -187,7 +191,14 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
           </section>
         </div>
 
-        {selected ? <GoalDetail goal={selected} kind={kindOf(selected).label} owner={selected.shared ? "Cả hai" : name(selected.ownerId)} sponsor={selected.sponsorId ? name(selected.sponsorId) : null} days={daysOf(selected)} /> : (
+        {goals.length > 0 ? (
+          <SelectedGoal
+            details={goals.map((g) => ({
+              id: g.id,
+              node: <GoalDetail goal={g} kind={kindOf(g).label} owner={g.shared ? "Cả hai" : name(g.ownerId)} sponsor={g.sponsorId ? name(g.sponsorId) : null} days={daysOf(g)} />,
+            }))}
+          />
+        ) : (
           <aside className="detail">
             <h2 className="card-title">Chưa có mục tiêu</h2>
             <CliHint />

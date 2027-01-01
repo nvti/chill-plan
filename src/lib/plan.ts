@@ -286,6 +286,7 @@ export async function dueReminders(now: Date, windowMin: number) {
     for (const dayOffset of [0, 1]) {
       const day = addDays(toLocalDate(now, tz), dayOffset);
       if (isoWeekday(day) !== r.slot.weekday) continue;
+      if (r.goal.startsOn && day < r.goal.startsOn) continue;
       const remindAt = localDateTimeToUtc(day, hh, mm, tz).getTime() - r.slot.remindBeforeMin * 60_000;
       if (remindAt >= now.getTime() && remindAt < now.getTime() + windowMin * 60_000) out.push(r);
     }
@@ -329,7 +330,7 @@ export async function peopleWithoutCheckInToday(now: Date) {
   const doneToday = todays.filter((c) => toLocalDate(c.doneAt, tz) === today);
   return ppl
     .map((p) => {
-      const planned = slots.filter((s) =>
+      const planned = slots.filter((s) => !s.goal.startsOn || s.goal.startsOn <= today).filter((s) =>
         s.slot.personId !== null ? s.slot.personId === p.id : s.goal.shared || s.goal.ownerId === p.id,
       );
       const missing = planned.filter((s) => !doneToday.some((c) => c.goalId === s.goal.id && c.personId === p.id));

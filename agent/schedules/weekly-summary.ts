@@ -7,7 +7,7 @@ import { inQuarterHourWindow, localClock, nearestQuarterHour } from "../../src/s
 import { postAsDoDo } from "../lib/proactive";
 
 /**
- * Sunday 19:00 household time: week summary, points and money unlocked, to open
+ * Sunday 21:00 household time: week summary, points and money unlocked, to open
  * the weekly meeting. Runs every 15 minutes in UTC and checks the local time
  * itself, because the time zone is a setting that can change at runtime.
  */
@@ -20,7 +20,7 @@ export default defineSchedule({
     waitUntil(
       (async () => {
         const clock = localClock(nearestQuarterHour(new Date()), await getTimeZone());
-        if (clock.weekday !== 7 || !inQuarterHourWindow(clock.minuteOfDay, 19, 0)) return;
+        if (clock.weekday !== 7 || !inQuarterHourWindow(clock.minuteOfDay, 21, 0)) return;
         const today = clock.date;
         const [weeks, fund] = await Promise.all([getProgress({ from: `${today.slice(0, 7)}-01`, to: today }), getFund()]);
         const week = weeks.at(-1);

@@ -41,7 +41,7 @@ Next.js (app/) — web xem lịch/mục tiêu (tháng 1–2)
 
 - Group gồm 2 vợ chồng + bot. Bot đọc mọi tin của 2 người (chỉ 2 user id trong `TELEGRAM_ALLOWED_USER_IDS`, chỉ group `TELEGRAM_GROUP_CHAT_ID`), im lặng (`no_reply`) với chuyện trò.
 - Check-in: gửi ảnh (tùy chọn) + caption → Claude đoán mục tiêu → nút xác nhận (mục tiêu + mức) → ghi, trả lời "3/4 tuần này".
-- Nhắc trước giờ hẹn (cron 15'), nhắc tối 22:30 một lần nếu chưa check-in, tổng kết Chủ nhật 19:00. Đô Đô tự viết từng tin (một lượt model trong chat đó, xem `agent/lib/proactive.ts`): lịch chỉ đưa dữ kiện, Đô Đô viết lời mới mỗi lần, giữ đúng số liệu. Nếu không khởi động được lượt model thì gửi câu mẫu cố định thay thế.
+- Nhắc trước giờ hẹn (cron 15'), nhắc tối 22:30 một lần nếu chưa check-in, tổng kết Chủ nhật 21:00. Đô Đô tự viết từng tin (một lượt model trong chat đó, xem `agent/lib/proactive.ts`): lịch chỉ đưa dữ kiện, Đô Đô viết lời mới mỗi lần, giữ đúng số liệu. Nếu không khởi động được lượt model thì gửi câu mẫu cố định thay thế.
 
 ## Chuẩn bị buổi lập kế hoạch năm (chat riêng)
 
@@ -55,7 +55,7 @@ Next.js (app/) — web xem lịch/mục tiêu (tháng 1–2)
 
 ## Luật điểm đã cài (xem test `src/scoring/score.test.ts`)
 
-- Tuần = thứ Hai–Chủ nhật theo múi giờ của nhà. Múi giờ là một setting trong bảng `settings` (key `time_zone`), đổi được lúc chạy: nhắn Đô Đô ("đổi múi giờ sang Việt Nam", tool `set_timezone`) hoặc `pnpm plan timezone:set Asia/Ho_Chi_Minh`. Chưa đặt thì dùng `APP_TIMEZONE`, rồi `Europe/Berlin`. Các lịch chạy theo UTC (mỗi 15 phút hoặc mỗi giờ) và tự tính giờ địa phương, nên nhắc 22:30, tổng kết 19h Chủ nhật và giờ các buổi tập luôn theo múi giờ đang đặt.
+- Tuần = thứ Hai–Chủ nhật theo múi giờ của nhà. Múi giờ là một setting trong bảng `settings` (key `time_zone`), đổi được lúc chạy: nhắn Đô Đô ("đổi múi giờ sang Việt Nam", tool `set_timezone`) hoặc `pnpm plan timezone:set Asia/Ho_Chi_Minh`. Chưa đặt thì dùng `APP_TIMEZONE`, rồi `Europe/Berlin`. Các lịch chạy theo UTC (mỗi 15 phút hoặc mỗi giờ) và tự tính giờ địa phương, nên nhắc 22:30, tổng kết 21h Chủ nhật và giờ các buổi tập luôn theo múi giờ đang đặt.
 - Thói quen: đủ `minPerWeek` check-in → 1 điểm; đủ `targetPerWeek` check-in mức "mục tiêu" → 2 điểm.
 - Việc theo tháng (`targetPerMonth`, vd workshop 1 lần/tháng): mỗi lần làm = 4 điểm, tối đa đủ số lần của tháng dương lịch. Điểm tính vào tuần đã làm. Không có mức tối thiểu, không tính chuỗi, không ảnh hưởng điểm đồng đội.
 - +2 đồng đội khi mỗi người đều đạt tối thiểu mọi thói quen (tuần dùng thẻ miễn tính là không thất bại).

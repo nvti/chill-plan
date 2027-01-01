@@ -262,37 +262,27 @@ export function maxMonthPoints(goals: ScoringGoal[], people: number[], rules: Sc
 }
 
 /**
- * The rate at which doing everything in a four-week month unlocks exactly the
- * budget (rounded up to a cent). Advice only: nothing applies it by itself.
+ * The rate at which doing everything in a four-week month unlocks the
+ * reference budget (rounded up to a cent). Advice only: nothing applies it by itself.
  */
 export function suggestFundRate(maxPoints: number, fund: FundRules): { maxPointsPerMonth: number; currentCentsPerPoint: number; currentMaxCents: number; suggestedCentsPerPoint: number | null } {
   return {
     maxPointsPerMonth: maxPoints,
     currentCentsPerPoint: fund.centsPerPoint,
-    currentMaxCents: Math.min(fund.monthlyBudgetCents, unlockCents(maxPoints, fund)),
+    currentMaxCents: unlockCents(maxPoints, fund),
     suggestedCentsPerPoint: maxPoints > 0 ? Math.ceil(fund.monthlyBudgetCents / maxPoints) : null,
   };
 }
 
-/** Euro cents a week's points unlock, before the monthly cap. */
+/** Euro cents a week's points unlock. */
 export function unlockCents(points: number, fund: FundRules = DEFAULT_FUND_RULES): number {
   return Math.round(points * fund.centsPerPoint);
 }
 
-/**
- * Unlock per week, capped so a calendar month never unlocks more than the
- * budget. A week belongs to the month of its Sunday (the review day).
- */
+/** Unlock per week at the fixed rate, with no monthly limit. A week belongs to the month of its Sunday (the review day). */
 export function unlocksByWeek(
   weeks: Pick<WeekScore, "weekStart" | "total">[],
   fund: FundRules = DEFAULT_FUND_RULES,
 ): { weekStart: LocalDate; month: string; points: number; cents: number }[] {
-  const usedByMonth = new Map<string, number>();
-  return weeks.map((w) => {
-    const month = monthOf(addDays(w.weekStart, 6));
-    const used = usedByMonth.get(month) ?? 0;
-    const cents = Math.max(0, Math.min(unlockCents(w.total, fund), fund.monthlyBudgetCents - used));
-    usedByMonth.set(month, used + cents);
-    return { weekStart: w.weekStart, month, points: w.total, cents };
-  });
+  return weeks.map((w) => ({ weekStart: w.weekStart, month: monthOf(addDays(w.weekStart, 6)), points: w.total, cents: unlockCents(w.total, fund) }));
 }

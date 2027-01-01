@@ -261,9 +261,7 @@ export async function recordWeekUnlock(weekStart: LocalDate) {
     .from(fundLedger)
     .where(and(eq(fundLedger.kind, "unlock"), eq(fundLedger.weekStart, ws)));
   if (existing) return { entry: existing, duplicate: true };
-  // Score the whole month so the monthly cap is applied correctly.
-  const monthStart = weekStartOf(`${monthOf(addDays(ws, 6))}-01`);
-  const weeks = await getProgress({ from: monthStart, to: ws });
+  const weeks = await getProgress({ from: ws, to: ws });
   const w = weeks.find((x) => x.weekStart === ws);
   if (!w) throw new Error(`No score for week ${ws}.`);
   const [entry] = await db()

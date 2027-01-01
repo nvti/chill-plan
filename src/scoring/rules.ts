@@ -39,7 +39,7 @@ export const DEFAULT_RULES: ScoringRules = {
 };
 
 export interface FundRules {
-  /** Monthly reward budget in cents. Stored in `settings`; this is the default. */
+  /** What a fully done month should be worth, in cents. Only used to suggest a rate; it does not limit unlocks. */
   monthlyBudgetCents: number;
   /** Money one point unlocks, in cents. Fixed until someone changes it; see suggestFundRate. */
   centsPerPoint: number;

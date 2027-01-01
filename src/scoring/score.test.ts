@@ -167,14 +167,14 @@ describe("monthly habits", () => {
     expect(suggestFundRate(101, { monthlyBudgetCents: 150_00, centsPerPoint: 1_50 })).toEqual({
       maxPointsPerMonth: 101,
       currentCentsPerPoint: 1_50,
-      currentMaxCents: 150_00,
+      currentMaxCents: 151_50,
       suggestedCentsPerPoint: 1_49,
     });
   });
 });
 
 describe("unlocksByWeek", () => {
-  it("converts points at the fixed rate and caps each month at the budget", () => {
+  it("converts points at the fixed rate, with no monthly limit", () => {
     const fund = { monthlyBudgetCents: 100_00, centsPerPoint: 2_00 };
     const res = unlocksByWeek(
       [
@@ -185,6 +185,6 @@ describe("unlocksByWeek", () => {
       ],
       fund,
     );
-    expect(res.map((r) => r.cents)).toEqual([50_00, 50_00, 0, 24_00]);
+    expect(res.map((r) => r.cents)).toEqual([50_00, 60_00, 24_00, 24_00]);
   });
 });

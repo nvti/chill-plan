@@ -26,7 +26,7 @@ export async function getFundRules(): Promise<FundRules> {
 
 const fundRulesInput = z
   .object({
-    /** Monthly reward budget in euros. */
+    /** What a fully done month should be worth, in euros; only used to suggest a rate. */
     monthlyBudgetEur: z.number().positive().optional(),
     /** Euros one point unlocks. */
     eurPerPoint: z.number().min(0.01).optional(),

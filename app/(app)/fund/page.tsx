@@ -36,7 +36,7 @@ export default async function FundPage() {
     <>
       <header className="page-head">
         <div className="page-head-text">
-          <div className="kicker">Quỹ chung · {euro(budget)} mỗi tháng</div>
+          <div className="kicker">Quỹ chung · {euro(centsPerPoint)} mỗi điểm</div>
           <h1 className="headline">Mỗi buổi tập là một bước tới điều ước</h1>
           <p className="sub">Điểm tuần mở khóa tiền vào quỹ. Quỹ dùng cho những điều ước chung, cả hai đồng ý mới chi.</p>
         </div>
@@ -52,27 +52,22 @@ export default async function FundPage() {
           <div className="kpi-label">Tháng {Number(month.slice(5))} đã mở khóa</div>
           <div>
             <span className="kpi-value" style={{ fontSize: 44 }}>{euro(unlocked)}</span>
-            <span className="kpi-of" style={{ fontSize: 16 }}>/ {euro(budget)}</span>
-          </div>
-          <div className="progress">
-            <div style={{ width: `${Math.min(100, (unlocked / budget) * 100)}%` }} />
           </div>
           <div className="note" style={{ fontSize: 14 }}>
-            {unlocked >= budget ? "Đã mở khóa đủ ngân sách tháng này!" : weeksLeft > 0 ? `Còn ${euro(budget - unlocked)} chờ mở khóa trong ${weeksLeft} tuần tới` : `${euro(budget - unlocked)} chưa mở khóa ở lại tiết kiệm chung`}
+            {weeksLeft > 0 ? `Còn ${weeksLeft} tuần nữa trong tháng` : "Tuần cuối của tháng"}
           </div>
         </div>
         <div className="card card-tint" style={{ padding: 24, gap: 10 }}>
           <div className="kpi-label" style={{ color: "#9A3412", fontWeight: 700 }}>Cách tính</div>
           <p style={{ fontSize: 15, lineHeight: 1.55 }}>
             Tối thiểu = {DEFAULT_RULES.minPoints} điểm, mục tiêu = {DEFAULT_RULES.targetPoints}, cả hai giữ trọn tối thiểu +{DEFAULT_RULES.teamBonus}, chuỗi {DEFAULT_RULES.streakWeeks} tuần +{DEFAULT_RULES.streakBonus}, việc theo tháng +{DEFAULT_RULES.monthlyPoints} mỗi lần.
-            {" "}1 điểm = {euro(centsPerPoint)}, tối đa {euro(budget)} mỗi tháng.
+            {" "}1 điểm = {euro(centsPerPoint)}, không giới hạn theo tháng.
           </p>
           {tip.suggestedCentsPerPoint !== null && (
             <p className="body-text">
-              Gợi ý: làm hết kế hoạch hiện tại được {tip.maxPointsPerMonth} điểm trong tháng 4 tuần, nên {euro(tip.suggestedCentsPerPoint)} mỗi điểm là vừa đủ {euro(budget)}. Tỷ lệ chỉ đổi khi hai bạn quyết định.
+              Gợi ý: làm hết kế hoạch hiện tại được {tip.maxPointsPerMonth} điểm trong tháng 4 tuần, nên {euro(tip.suggestedCentsPerPoint)} mỗi điểm là vừa tròn {euro(budget)}. Tỷ lệ chỉ đổi khi hai bạn quyết định.
             </p>
           )}
-          <p className="body-text">Tiền chưa mở khóa không mất, chỉ ở lại tiết kiệm chung.</p>
         </div>
       </section>
 

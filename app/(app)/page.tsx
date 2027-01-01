@@ -118,7 +118,6 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
   const rows = past.flatMap((w) => w.habits);
   const metRows = rows.filter((h) => h.level !== "none").length;
   const cents = past.reduce((s, w) => s + w.unlockCents, 0);
-  const budgetCents = fund.monthlyBudgetCents * (period === "quarter" ? 3 : 1);
   const teamWeeks = past.filter((w) => w.teamBonus > 0).length;
 
   // Running streak of weeks where both met every minimum, up to the period's last past week.
@@ -260,7 +259,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
         <div className="kpi">
           <div className="kpi-label">Vào quỹ</div>
           <div className="kpi-value">{euro(cents)}</div>
-          <div className="kpi-note">{period === "week" ? "mở khóa tuần này" : `trên ngân sách ${euro(budgetCents)}`}</div>
+          <div className="kpi-note">{period === "week" ? "mở khóa tuần này" : `${euro(fund.centsPerPoint)} mỗi điểm`}</div>
         </div>
         <div className="kpi">
           <div className="kpi-label">Chuỗi tuần</div>

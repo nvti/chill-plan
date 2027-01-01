@@ -30,6 +30,9 @@ const COMMANDS: Record<string, { usage: string; run: (args: string[]) => Promise
     usage: `schedule:set <goalId> '<json array>'   e.g. [{"weekday":2,"at":"06:30","place":"công viên"},{"weekday":7,"at":"08:00"}]  (replaces all slots; weekday 1=Mon…7=Sun)`,
     run: ([g, j]) => plan.setSchedule(int(g), json(j)),
   },
+  "date:add": { usage: "date:add <goalId> <YYYY-MM-DD> [HH:MM] [place]   (one-off date in the calendar, e.g. a workshop)", run: ([g, d, t, p]) => plan.addDate({ goalId: int(g), date: req(d, "date"), at: t, place: p }) },
+  "date:remove": { usage: "date:remove <goalId> <YYYY-MM-DD>", run: ([g, d]) => plan.removeDate(int(g), req(d, "date")) },
+  "monthly:gaps": { usage: "monthly:gaps [date]   (monthly habits neither done nor in the calendar that month)", run: async ([d]) => plan.monthlyGaps(d ?? (await today())) },
   "milestone:upsert": {
     usage: `milestone:upsert '<json>'   e.g. {"goalId":5,"title":"Chọn khóa học","dueMonth":"2027-02-01"}  (add "id" to update, "done":true to tick)`,
     run: ([j]) => plan.upsertMilestone(json(j)),

@@ -29,6 +29,13 @@
       "when": 1798779327759,
       "tag": "0003_goals_target_per_month",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798810802173,
+      "tag": "0004_schedules_on_date",
+      "breakpoints": true
     }
   ]
 }

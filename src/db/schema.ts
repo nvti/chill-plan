@@ -88,7 +88,7 @@ export const milestones = pgTable("milestones", {
   sortOrder: integer("sort_order").notNull().default(0),
 });
 
-/** Recurring slots, e.g. Tue/Thu 06:30 and Sun 08:00. */
+/** Recurring slots, e.g. Tue/Thu 06:30 and Sun 08:00, and one-off dates (`onDate`). */
 export const schedules = pgTable("schedules", {
   id: serial("id").primaryKey(),
   goalId: integer("goal_id")
@@ -98,6 +98,8 @@ export const schedules = pgTable("schedules", {
   personId: integer("person_id").references(() => people.id),
   /** ISO weekday: 1 = Monday … 7 = Sunday. */
   weekday: smallint("weekday").notNull(),
+  /** Set for a one-off date (e.g. a workshop); null repeats every week. */
+  onDate: date("on_date"),
   at: time("at").notNull(),
   place: text("place"),
   /** Minutes before `at` to send the reminder. */

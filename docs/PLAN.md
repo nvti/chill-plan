@@ -28,6 +28,7 @@ Next.js (app/) — web xem lịch/mục tiêu (tháng 1–2)
 | `get_progress` | Điểm tuần tính từ check-in |
 | `get_fund` | Số dư quỹ, lịch sử, wishlist |
 | `set_schedule` | Đổi lịch nhỏ trong tuần |
+| `plan_date` | Thêm/bỏ một ngày cụ thể vào lịch (workshop, sự kiện, dọn nhà) |
 | `use_exemption` | Thẻ miễn tháng |
 | `record_fund_transfer` | Ghi đã chuyển tiền tuần vào quỹ (có nút xác nhận) |
 | `get_prep_notes`, `save_prep_note` | Chuẩn bị buổi lập kế hoạch năm, chỉ trong chat riêng, chỉ ghi chú của chính người nhắn |
@@ -42,6 +43,7 @@ Next.js (app/) — web xem lịch/mục tiêu (tháng 1–2)
 - Group gồm 2 vợ chồng + bot. Bot đọc mọi tin của 2 người (chỉ 2 user id trong `TELEGRAM_ALLOWED_USER_IDS`, chỉ group `TELEGRAM_GROUP_CHAT_ID`), im lặng (`no_reply`) với chuyện trò.
 - Check-in: gửi ảnh (tùy chọn) + caption → Claude đoán mục tiêu → nút xác nhận (mục tiêu + mức) → ghi, trả lời "3/4 tuần này".
 - Nhắc trước giờ hẹn (cron 15'), nhắc tối 22:30 một lần nếu chưa check-in, tổng kết Chủ nhật 21:00. Đô Đô tự viết từng tin (một lượt model trong chat đó, xem `agent/lib/proactive.ts`): lịch chỉ đưa dữ kiện, Đô Đô viết lời mới mỗi lần, giữ đúng số liệu. Nếu không khởi động được lượt model thì gửi câu mẫu cố định thay thế.
+- Tuần thứ 3 của tháng (thứ Hai rơi vào ngày 15–21, 19:00): kiểm tra việc theo tháng; việc nào chưa làm đủ và cũng chưa có ngày trong lịch thì nhắc trong group, đủ rồi thì im lặng (`agent/schedules/monthly-check.ts`).
 
 ## Chuẩn bị buổi lập kế hoạch năm (chat riêng)
 

@@ -3,7 +3,7 @@ import { getTimeZone } from "../../../src/lib/settings";
 import { getPlan, listPeople } from "../../../src/lib/plan";
 import { db, schema } from "../../../src/db";
 import { TerminalIcon } from "../../_components/icons";
-import { currentLocalDate, one, personColor, WEEKDAYS } from "../../_lib/format";
+import { currentLocalDate, dayMonth, one, personColor, WEEKDAYS } from "../../_lib/format";
 import { requirePerson } from "../../_lib/session";
 
 type PlanGoal = Awaited<ReturnType<typeof getPlan>>[number];
@@ -43,7 +43,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
       : g.targetPerMonth
         ? `${g.targetPerMonth} lần / tháng`
         : `Tối thiểu ${g.minPerWeek ?? "–"} · mục tiêu ${g.targetPerWeek ?? "–"} / tuần`;
-  const daysOf = (g: PlanGoal) => [...new Set(g.schedules.filter((s) => s.active).map((s) => s.weekday))].sort((a, b) => a - b);
+  const daysOf = (g: PlanGoal) => [...new Set(g.schedules.filter((s) => s.active && !s.onDate).map((s) => s.weekday))].sort((a, b) => a - b);
 
   const selectedId = Number(one(sp.goal));
   const selected = goals.find((g) => g.id === selectedId) ?? goals[0];
@@ -79,7 +79,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
       .filter((g) => g.status === "active")
       .flatMap((g) =>
         g.schedules
-          .filter((s) => s.active && s.weekday === i + 1)
+          .filter((s) => s.active && !s.onDate && s.weekday === i + 1)
           .map((s) => ({ id: s.id, color: personColor(s.personId !== null ? personIndex(s.personId) : g.shared ? null : personIndex(g.ownerId)), title: `${g.title} ${s.at.slice(0, 5)}` })),
       );
     return { wd, blocks };
@@ -210,7 +210,8 @@ function CliHint() {
 }
 
 function GoalDetail({ goal, kind, owner, sponsor, days }: { goal: PlanGoal; kind: string; owner: string; sponsor: string | null; days: number[] }) {
-  const slots = goal.schedules.filter((s) => s.active).sort((a, b) => a.weekday - b.weekday || a.at.localeCompare(b.at));
+  const slots = goal.schedules.filter((s) => s.active && !s.onDate).sort((a, b) => a.weekday - b.weekday || a.at.localeCompare(b.at));
+  const dates = goal.schedules.flatMap((s) => (s.active && s.onDate ? [{ ...s, onDate: s.onDate }] : [])).sort((a, b) => a.onDate.localeCompare(b.onDate));
   return (
     <aside className="detail" aria-label="Chi tiết mục tiêu">
       <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
@@ -281,6 +282,14 @@ function GoalDetail({ goal, kind, owner, sponsor, days }: { goal: PlanGoal; kind
             : "Không lịch cố định, bot không nhắc theo giờ"}
         </span>
       </div>
+      {(dates.length > 0 || goal.targetPerMonth) && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          <span className="label">Ngày đã lên lịch</span>
+          <span className="note">
+            {dates.length ? dates.map((d) => `${dayMonth(d.onDate)} ${d.at.slice(0, 5)}${d.place ? ` (${d.place})` : ""}`).join(", ") : "Chưa có ngày nào, nhắn Đô Đô để thêm."}
+          </span>
+        </div>
+      )}
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         <span className="label">Từ khóa check-in</span>
         {goal.keywords.length ? (

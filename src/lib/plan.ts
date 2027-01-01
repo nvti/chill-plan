@@ -1,8 +1,9 @@
-import { and, asc, eq, gte, inArray, lt, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { db, schema } from "../db";
 import { addDays, isoWeekday, type LocalDate, monthOf, toLocalDate, weekStartOf } from "../scoring/dates";
 import { DEFAULT_RULES } from "../scoring/rules";
 import { type ScoringGoal, maxMonthPoints, scoreWeeks, suggestFundRate, unlocksByWeek, type WeekScore } from "../scoring/score";
+import { monthlyStatus } from "./monthly";
 import { getFundRules, getTimeZone } from "./settings";
 
 const { people, goals, schedules, milestones, checkIns, exemptions, fundLedger, wishes } = schema;
@@ -104,14 +105,67 @@ export async function upsertGoal(input: GoalInput) {
 
 export type SlotInput = { weekday: number; at: string; place?: string | null; personId?: number | null; remindBeforeMin?: number };
 
-/** Replaces a goal's weekly slots. */
+/** Replaces a goal's weekly slots; one-off dates stay. */
 export async function setSchedule(goalId: number, slots: SlotInput[]) {
-  await db().delete(schedules).where(eq(schedules.goalId, goalId));
+  await db().delete(schedules).where(and(eq(schedules.goalId, goalId), isNull(schedules.onDate)));
   if (slots.length === 0) return [];
   return db()
     .insert(schedules)
     .values(slots.map((s) => ({ goalId, weekday: s.weekday, at: s.at, place: s.place ?? null, personId: s.personId ?? null, remindBeforeMin: s.remindBeforeMin ?? 30 })))
     .returning();
+}
+
+/** Puts a one-off date for a goal in the calendar. The same date again updates its time and place. */
+export async function addDate(input: { goalId: number; date: LocalDate; at?: string; place?: string | null }) {
+  const parsed = new Date(`${input.date}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== input.date) throw new Error(`"${input.date}" is not a date (YYYY-MM-DD).`);
+  const [goal] = await db().select().from(goals).where(eq(goals.id, input.goalId));
+  if (!goal || goal.status !== "active") throw new Error(`Goal ${input.goalId} is not an active goal.`);
+  await db().delete(schedules).where(and(eq(schedules.goalId, input.goalId), eq(schedules.onDate, input.date)));
+  const [row] = await db()
+    .insert(schedules)
+    .values({ goalId: input.goalId, weekday: isoWeekday(input.date), onDate: input.date, at: input.at ?? "09:00", place: input.place ?? null })
+    .returning();
+  return row;
+}
+
+export async function removeDate(goalId: number, date: LocalDate) {
+  const [row] = await db().delete(schedules).where(and(eq(schedules.goalId, goalId), eq(schedules.onDate, date))).returning();
+  if (!row) throw new Error(`Goal ${goalId} has nothing in the calendar on ${date}.`);
+  return row;
+}
+
+/** Monthly habits that this month are neither done nor in the calendar. */
+export async function monthlyGaps(today: LocalDate) {
+  const tz = await getTimeZone();
+  const month = monthOf(today);
+  const [ppl, rows] = await Promise.all([
+    listPeople(),
+    db().select().from(goals).where(and(eq(goals.status, "active"), eq(goals.type, "habit"), isNotNull(goals.targetPerMonth))),
+  ]);
+  if (rows.length === 0) return [];
+  const ids = rows.map((g) => g.id);
+  const [cis, dated] = await Promise.all([
+    db()
+      .select()
+      .from(checkIns)
+      .where(and(inArray(checkIns.goalId, ids), gte(checkIns.doneAt, new Date(`${addDays(`${month}-01`, -1)}T00:00:00Z`)))),
+    db().select().from(schedules).where(and(inArray(schedules.goalId, ids), eq(schedules.active, true), isNotNull(schedules.onDate))),
+  ]);
+  return rows
+    .map((g) => {
+      const who = ppl.filter((p) => g.shared || p.id === g.ownerId);
+      const status = monthlyStatus({
+        today,
+        targetPerMonth: g.targetPerMonth ?? 0,
+        startsOn: g.startsOn,
+        people: who.map((p) => p.id),
+        checkIns: cis.filter((c) => c.goalId === g.id).map((c) => ({ personId: c.personId, day: toLocalDate(c.doneAt, tz) })),
+        dates: dated.filter((s) => s.goalId === g.id).map((s) => s.onDate ?? ""),
+      });
+      return { goalId: g.id, goal: g.title, who: who.map(callName).join(" và "), ...status };
+    })
+    .filter((x) => x.missing > 0);
 }
 
 export async function activeGoalsFor(personId: number) {
@@ -286,6 +340,7 @@ export async function dueReminders(now: Date, windowMin: number) {
     for (const dayOffset of [0, 1]) {
       const day = addDays(toLocalDate(now, tz), dayOffset);
       if (isoWeekday(day) !== r.slot.weekday) continue;
+      if (r.slot.onDate && r.slot.onDate !== day) continue;
       if (r.goal.startsOn && day < r.goal.startsOn) continue;
       const remindAt = localDateTimeToUtc(day, hh, mm, tz).getTime() - r.slot.remindBeforeMin * 60_000;
       if (remindAt >= now.getTime() && remindAt < now.getTime() + windowMin * 60_000) out.push(r);
@@ -321,7 +376,7 @@ export async function peopleWithoutCheckInToday(now: Date) {
       .select({ slot: schedules, goal: goals })
       .from(schedules)
       .innerJoin(goals, eq(goals.id, schedules.goalId))
-      .where(and(eq(schedules.active, true), eq(goals.status, "active"), eq(schedules.weekday, isoWeekday(today)))),
+      .where(and(eq(schedules.active, true), eq(goals.status, "active"), eq(schedules.weekday, isoWeekday(today)), or(isNull(schedules.onDate), eq(schedules.onDate, today)))),
     db()
       .select()
       .from(checkIns)

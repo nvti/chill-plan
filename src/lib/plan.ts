@@ -2,7 +2,7 @@ import { and, asc, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import { db, schema } from "../db";
 import { addDays, isoWeekday, type LocalDate, monthOf, toLocalDate, weekStartOf } from "../scoring/dates";
 import { DEFAULT_RULES } from "../scoring/rules";
-import { type ScoringGoal, scoreWeeks, unlocksByWeek, type WeekScore } from "../scoring/score";
+import { type ScoringGoal, maxMonthPoints, scoreWeeks, suggestFundRate, unlocksByWeek, type WeekScore } from "../scoring/score";
 import { getFundRules, getTimeZone } from "./settings";
 
 const { people, goals, schedules, milestones, checkIns, exemptions, fundLedger, wishes } = schema;
@@ -229,20 +229,25 @@ export async function getProgress(opts: { from: LocalDate; to: LocalDate }) {
 }
 
 export async function getFund() {
-  const [ledger, wishList, fund] = await Promise.all([
+  const [ledger, wishList, fund, goalRows, ppl, tz] = await Promise.all([
     db().select().from(fundLedger).orderBy(asc(fundLedger.createdAt)),
     db().select().from(wishes).orderBy(asc(wishes.id)),
     getFundRules(),
+    db().select().from(goals),
+    listPeople(),
+    getTimeZone(),
   ]);
+  const maxPoints = maxMonthPoints(goalRows.map((g) => toScoringGoal(g, tz)), ppl.map((p) => p.id));
   const balanceCents = ledger.reduce((s, e) => s + (e.kind === "spend" ? -Math.abs(e.amountCents) : e.amountCents), 0);
-  const centsPerPoint = fund.monthlyBudgetCents / fund.pointsForFullBudget;
   return {
     balanceCents,
     rules: fund,
+    /** Advice only: the couple decide when to change the rate. */
+    rateSuggestion: suggestFundRate(maxPoints, fund),
     recent: ledger.slice(-10),
     wishes: wishList.map((w) => ({
       ...w,
-      pointsNeeded: Math.ceil(w.priceCents / centsPerPoint),
+      pointsNeeded: Math.ceil(w.priceCents / fund.centsPerPoint),
       progress: w.priceCents > 0 ? Math.min(1, balanceCents / w.priceCents) : 1,
     })),
   };

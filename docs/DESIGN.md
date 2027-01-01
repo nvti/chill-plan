@@ -118,7 +118,7 @@ Nguyên tắc: không để việc xây hệ thống chặn việc bắt đầu 
 ## Đã chốt
 - Stack: Vercel eve (agent), Next.js, Neon Postgres + Drizzle, deploy trên Vercel.
 - Không làm MCP server: khi lập kế hoạch, Claude truy cập thẳng DB qua script (`pnpm plan`). (08/12/2026)
+- Quỹ thưởng: tối đa 150€/tháng, cố định 1 điểm = 1,50€; hệ thống chỉ gợi ý tỷ lệ mới, không tự đổi. (01/01/2027)
 
 ## Còn mở
-- Ngân sách quỹ thưởng/tháng và tỷ lệ quy đổi cuối cùng (tạm 100€ / 48 điểm, cấu hình bằng env)
 - Mục tiêu cụ thể của hai vợ chồng (sẽ chốt trong buổi lập kế hoạch năm)

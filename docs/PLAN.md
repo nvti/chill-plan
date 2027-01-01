@@ -62,7 +62,7 @@ Next.js (app/) — web xem lịch/mục tiêu (tháng 1–2)
 - +5 mỗi khi chuỗi tuần đạt chạm bội số của 4; tuần thẻ miễn không cắt chuỗi.
 - Mục tiêu được tặng: người đồng hành được cộng thêm số điểm tương ứng vào hũ.
 - ≥ 3 tuần trống liên tiếp → tuần sau là "tuần khởi động lại", tối thiểu = ½ (làm tròn lên).
-- Quy đổi: ngân sách tháng / số điểm mở khóa trọn ngân sách (mặc định 100€ / 48 điểm), lưu trong bảng `settings`, xem bằng `pnpm plan fund:rules`, đổi bằng `pnpm plan fund:rules:set '{"monthlyBudgetEur":120,"pointsForFullBudget":50}'`; mỗi tháng không vượt ngân sách. Tuần thuộc tháng của ngày Chủ nhật.
+- Quy đổi: tỷ lệ cố định 1 điểm = 1,50€, tối đa 150€/tháng, lưu trong bảng `settings`; xem bằng `pnpm plan fund:rules`, đổi bằng `pnpm plan fund:rules:set '{"eurPerPoint":1.5,"monthlyBudgetEur":150}'`. Khi kế hoạch thay đổi, `pnpm plan fund:suggest` (và trang Quỹ) gợi ý tỷ lệ để làm hết kế hoạch thì vừa đủ ngân sách; hệ thống không bao giờ tự đổi, hai vợ chồng quyết định. Tuần thuộc tháng của ngày Chủ nhật.
 - Dự án: chưa tính điểm (theo dõi qua mốc tháng). Cần chốt nếu muốn có điểm.
 
 ## Cài đặt

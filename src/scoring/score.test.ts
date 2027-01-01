@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "./dates";
-import { type ScoringCheckIn, type ScoringGoal, scoreWeeks, unlocksByWeek } from "./score";
+import { maxMonthPoints, type ScoringCheckIn, type ScoringGoal, scoreWeeks, suggestFundRate, unlocksByWeek } from "./score";
 
 const TZ = "Europe/Berlin";
 const A = 1;
@@ -162,21 +162,29 @@ describe("monthly habits", () => {
     ]);
     const once = [on(5, A, "2027-01-09"), on(5, B, "2027-01-09"), on(5, A, "2027-01-23"), on(5, B, "2027-01-23"), on(6, A, "2027-01-15"), on(7, B, "2027-01-16")];
     expect(score(goals, [...weekly, ...once], 4).reduce((s, w) => s + w.total, 0)).toBe(101);
+    // The suggestion counts the same points, and never changes the rate itself.
+    expect(maxMonthPoints(goals, [A, B])).toBe(101);
+    expect(suggestFundRate(101, { monthlyBudgetCents: 150_00, centsPerPoint: 1_50 })).toEqual({
+      maxPointsPerMonth: 101,
+      currentCentsPerPoint: 1_50,
+      currentMaxCents: 150_00,
+      suggestedCentsPerPoint: 1_49,
+    });
   });
 });
 
 describe("unlocksByWeek", () => {
-  it("converts points at budget/48 and caps each month at the budget", () => {
-    const fund = { monthlyBudgetCents: 100_00, pointsForFullBudget: 48 };
+  it("converts points at the fixed rate and caps each month at the budget", () => {
+    const fund = { monthlyBudgetCents: 100_00, centsPerPoint: 2_00 };
     const res = unlocksByWeek(
       [
-        { weekStart: "2027-01-04", total: 24 },
+        { weekStart: "2027-01-04", total: 25 },
         { weekStart: "2027-01-11", total: 30 },
         { weekStart: "2027-01-25", total: 12 }, // Sunday is 2027-01-31: still January.
         { weekStart: "2027-02-01", total: 12 },
       ],
       fund,
     );
-    expect(res.map((r) => r.cents)).toEqual([50_00, 50_00, 0, 25_00]);
+    expect(res.map((r) => r.cents)).toEqual([50_00, 50_00, 0, 24_00]);
   });
 });

@@ -48,11 +48,12 @@ const COMMANDS: Record<string, { usage: string; run: (args: string[]) => Promise
   exemption: { usage: "exemption <personId> [date in week] [reason]", run: async ([p, d, r]) => plan.useExemption(int(p), d ?? (await today()), r) },
 
   fund: { usage: "fund", run: () => plan.getFund() },
-  "fund:rules": { usage: "fund:rules   (monthly budget in cents and points for the full budget)", run: () => settings.getFundRules() },
+  "fund:rules": { usage: "fund:rules   (monthly budget and money per point, in cents)", run: () => settings.getFundRules() },
   "fund:rules:set": {
-    usage: `fund:rules:set '<json>'   e.g. {"monthlyBudgetEur":120,"pointsForFullBudget":50}  (either field may be omitted)`,
+    usage: `fund:rules:set '<json>'   e.g. {"monthlyBudgetEur":120,"eurPerPoint":1.5}  (either field may be omitted)`,
     run: ([j]) => settings.setFundRules(json(j)),
   },
+  "fund:suggest": { usage: "fund:suggest   (rate at which doing the whole current plan unlocks the full budget; advice only, changes nothing)", run: async () => (await plan.getFund()).rateSuggestion },
   timezone: { usage: "timezone   (the household time zone every schedule and week uses)", run: async () => ({ timeZone: await settings.getTimeZone() }) },
   "timezone:set": { usage: 'timezone:set <IANA zone>   e.g. Asia/Ho_Chi_Minh', run: ([z]) => settings.setTimeZone(req(z, "time zone")) },
   "fund:unlock": { usage: "fund:unlock [date in week]   (records money moved into the fund for that week; idempotent)", run: async ([d]) => plan.recordWeekUnlock(d ?? (await today())) },

@@ -27,7 +27,8 @@ export default async function FundPage() {
   const budget = fund.rules.monthlyBudgetCents;
   const unlocked = progress.filter((w) => w.weekStart <= thisWeek).reduce((s, w) => s + w.unlockCents, 0);
   const weeksLeft = monthWeeks.filter((w) => w > thisWeek).length;
-  const centsPerPoint = budget / fund.rules.pointsForFullBudget;
+  const centsPerPoint = fund.rules.centsPerPoint;
+  const tip = fund.rateSuggestion;
   const lastSpend = ledger.find((e) => e.kind === "spend");
   const wishes = fund.wishes.filter((w) => w.status !== "dropped");
 
@@ -64,8 +65,13 @@ export default async function FundPage() {
           <div className="kpi-label" style={{ color: "#9A3412", fontWeight: 700 }}>Cách tính</div>
           <p style={{ fontSize: 15, lineHeight: 1.55 }}>
             Tối thiểu = {DEFAULT_RULES.minPoints} điểm, mục tiêu = {DEFAULT_RULES.targetPoints}, cả hai giữ trọn tối thiểu +{DEFAULT_RULES.teamBonus}, chuỗi {DEFAULT_RULES.streakWeeks} tuần +{DEFAULT_RULES.streakBonus}, việc theo tháng +{DEFAULT_RULES.monthlyPoints} mỗi lần.
-            {" "}{fund.rules.pointsForFullBudget} điểm mở khóa trọn {euro(budget)}, tức 1 điểm ≈ {euro(Math.round(centsPerPoint))}.
+            {" "}1 điểm = {euro(centsPerPoint)}, tối đa {euro(budget)} mỗi tháng.
           </p>
+          {tip.suggestedCentsPerPoint !== null && (
+            <p className="body-text">
+              Gợi ý: làm hết kế hoạch hiện tại được {tip.maxPointsPerMonth} điểm trong tháng 4 tuần, nên {euro(tip.suggestedCentsPerPoint)} mỗi điểm là vừa đủ {euro(budget)}. Tỷ lệ chỉ đổi khi hai bạn quyết định.
+            </p>
+          )}
           <p className="body-text">Tiền chưa mở khóa không mất, chỉ ở lại tiết kiệm chung.</p>
         </div>
       </section>

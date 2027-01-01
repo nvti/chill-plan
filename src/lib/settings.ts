@@ -14,7 +14,7 @@ const FUND_RULES_KEY = "fund_rules";
 
 const storedFundRules = z.object({
   monthlyBudgetCents: z.number().int().positive(),
-  pointsForFullBudget: z.number().int().positive(),
+  centsPerPoint: z.number().int().positive(),
 });
 
 /** Reward fund rules; falls back to the defaults when nothing is stored. */
@@ -28,12 +28,12 @@ const fundRulesInput = z
   .object({
     /** Monthly reward budget in euros. */
     monthlyBudgetEur: z.number().positive().optional(),
-    /** Points that unlock the whole monthly budget. */
-    pointsForFullBudget: z.number().int().positive().optional(),
+    /** Euros one point unlocks. */
+    eurPerPoint: z.number().min(0.01).optional(),
   })
   .strict()
-  .refine((x) => x.monthlyBudgetEur !== undefined || x.pointsForFullBudget !== undefined, {
-    message: "Give monthlyBudgetEur and/or pointsForFullBudget.",
+  .refine((x) => x.monthlyBudgetEur !== undefined || x.eurPerPoint !== undefined, {
+    message: "Give monthlyBudgetEur and/or eurPerPoint.",
   });
 
 /**
@@ -46,7 +46,7 @@ export async function setFundRules(input: unknown): Promise<FundRules> {
   const current = await getFundRules();
   const next: FundRules = storedFundRules.parse({
     monthlyBudgetCents: x.monthlyBudgetEur !== undefined ? Math.round(x.monthlyBudgetEur * 100) : current.monthlyBudgetCents,
-    pointsForFullBudget: x.pointsForFullBudget ?? current.pointsForFullBudget,
+    centsPerPoint: x.eurPerPoint !== undefined ? Math.round(x.eurPerPoint * 100) : current.centsPerPoint,
   });
   await db()
     .insert(schema.settings)

@@ -242,10 +242,41 @@ export function scoreWeeks(input: ScoreInput): WeekScore[] {
   return out;
 }
 
-/** Euro cents a week's points unlock, given the monthly budget. */
+/** Points of a four-week month in which every active goal reaches its target, streak bonuses included. */
+export function maxMonthPoints(goals: ScoringGoal[], people: number[], rules: ScoringRules = DEFAULT_RULES): number {
+  const WEEKS = 4;
+  const active = goals.filter((g) => g.status === "active");
+  const sum = (list: ScoringGoal[], pointsOf: (g: ScoringGoal) => number) =>
+    list.reduce((s, g) => {
+      const each = trackedPeople(g, people).map((p) => (rules.sponsorEarnsToo && g.sponsorId !== null && g.sponsorId !== p ? 2 : 1));
+      return s + pointsOf(g) * each.reduce<number>((a, b) => a + b, 0);
+    }, 0);
+  const monthly = active.filter(isMonthlyHabit);
+  const weekly = active.filter((g) => isScoredHabit(g) && !isMonthlyHabit(g));
+  const everyoneHasOne = people.length > 0 && people.every((p) => weekly.some((g) => trackedPeople(g, people).includes(p)));
+  return (
+    sum(weekly, () => WEEKS * rules.targetPoints + (WEEKS / rules.streakWeeks) * rules.streakBonus) +
+    sum(monthly, (g) => (g.targetPerMonth ?? 0) * rules.monthlyPoints) +
+    (everyoneHasOne ? WEEKS * rules.teamBonus : 0)
+  );
+}
+
+/**
+ * The rate at which doing everything in a four-week month unlocks exactly the
+ * budget (rounded up to a cent). Advice only: nothing applies it by itself.
+ */
+export function suggestFundRate(maxPoints: number, fund: FundRules): { maxPointsPerMonth: number; currentCentsPerPoint: number; currentMaxCents: number; suggestedCentsPerPoint: number | null } {
+  return {
+    maxPointsPerMonth: maxPoints,
+    currentCentsPerPoint: fund.centsPerPoint,
+    currentMaxCents: Math.min(fund.monthlyBudgetCents, unlockCents(maxPoints, fund)),
+    suggestedCentsPerPoint: maxPoints > 0 ? Math.ceil(fund.monthlyBudgetCents / maxPoints) : null,
+  };
+}
+
+/** Euro cents a week's points unlock, before the monthly cap. */
 export function unlockCents(points: number, fund: FundRules = DEFAULT_FUND_RULES): number {
-  if (fund.pointsForFullBudget <= 0) return 0;
-  return Math.round((points * fund.monthlyBudgetCents) / fund.pointsForFullBudget);
+  return Math.round(points * fund.centsPerPoint);
 }
 
 /**

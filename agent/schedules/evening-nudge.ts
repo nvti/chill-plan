@@ -6,7 +6,7 @@ import { inQuarterHourWindow, localClock, nearestQuarterHour } from "../../src/s
 import { postAsDoDo } from "../lib/proactive";
 
 /**
- * One gentle evening nudge at 20:30 household time for planned slots with no
+ * One gentle evening nudge at 22:00 household time for planned slots with no
  * check-in today. Never more. Runs every 15 minutes in UTC and checks the local
  * time itself, because the time zone is a setting that can change at runtime.
  */
@@ -20,7 +20,7 @@ export default defineSchedule({
       (async () => {
         const now = new Date();
         const clock = localClock(nearestQuarterHour(now), await getTimeZone());
-        if (!inQuarterHourWindow(clock.minuteOfDay, 20, 30)) return;
+        if (!inQuarterHourWindow(clock.minuteOfDay, 22, 0)) return;
         const missing = await peopleWithoutCheckInToday(now);
         if (missing.length === 0) return;
         const lines = missing.map((m) => `• ${callName(m.person)}: ${m.missing.join(", ")}`);
